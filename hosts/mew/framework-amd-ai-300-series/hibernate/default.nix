@@ -12,6 +12,12 @@
       });
     }
   ];
+  # Hibernation shrinks the image to image_size before freezing devices, and
+  # on mew it then grows by up to ~4 GiB while they freeze. The final image
+  # has to fit in half of RAM, and the default image_size (2/5 of RAM) leaves
+  # too little room for that, so hibernate fails with ENOMEM.
+  boot.kernel.sysfs.power.image_size = 8 * 1024 * 1024 * 1024;
+
   services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
   systemd.sleep.settings.Sleep = {
     HibernateDelaySec = "3h";
