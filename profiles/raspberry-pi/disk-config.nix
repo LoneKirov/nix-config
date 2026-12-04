@@ -15,7 +15,7 @@
           type = "disk";
           device = "/dev/mmcblk0";
           content = {
-            type = "gpt"; # hybrid mbr/gpt
+            type = "gpt"; # made a hybrid MBR/GPT by hand after disko runs
             partitions = {
               ESP = {
                 priority = 1;

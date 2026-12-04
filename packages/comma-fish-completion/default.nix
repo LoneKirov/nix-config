@@ -15,11 +15,10 @@
       | LC_ALL=C sort -t "$(printf '\t')" -k1,1 -k2,2 \
       | awk -F '\t' '$1 != prev { print; prev = $1 }' >$out
   '';
+  # comma's own fish completion only covers its flags. Once comma completes
+  # command names itself, `commands` and the look call can go, leaving the
+  # argument completion.
   # https://github.com/nix-community/comma/issues/123
-  # comma's own fish completion only covers its flags. Once
-  # https://github.com/nix-community/comma/pull/125 lands, it completes command
-  # names itself, so `commands` and the look call can go, leaving the argument
-  # completion.
   completion = replaceVars ./completion.fish {
     comma = comma-with-db;
     look = lib.getExe' util-linuxMinimal "look";

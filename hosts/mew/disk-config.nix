@@ -36,8 +36,9 @@
                 settings = {
                   allowDiscards = true;
                   crypttabExtraOpts = [
-                    # update PCR 15 when volume is decrypted as a workaround for a malicious volume/init
-                    # by only decrypting via tpm when PCR 15 is empty
+                    # measure the volume key into PCR 15 once unlocked. The TPM keyslot is
+                    # also enrolled to need PCR 15 all zeroes, so once a swapped-in volume
+                    # has been unlocked here, the TPM won't unseal the real one's key
                     "tpm2-device=auto"
                     "tpm2-measure-pcr=yes"
                   ];

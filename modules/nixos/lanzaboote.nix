@@ -25,7 +25,7 @@ in {
         loader.efi.canTouchEfiVariables = true;
 
         lanzaboote = {
-          # lanzaboote measured boot required limiting to 4
+          # the most lanzaboote allows with measured boot
           configurationLimit = lib.mkDefault 4;
           pkiBundle = "/var/lib/sbctl";
           autoGenerateKeys.enable = true;

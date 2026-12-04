@@ -3,7 +3,7 @@
   # runs out. systemd only checks whether its timer has already fired, takes
   # the early resume for a manual wakeup and stays awake.
   # https://github.com/systemd/systemd/issues/38193
-  # https://github.com/systemd/systemd/pull/44650, backported to v262
+  # https://github.com/systemd/systemd/pull/44650, which the patch backports to v262
   system.replaceDependencies.replacements = with pkgs; [
     {
       oldDependency = systemd;
