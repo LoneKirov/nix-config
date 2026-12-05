@@ -26,7 +26,9 @@
   # Claude Code's own worktrees are git branches, which jj repos like this one
   # avoid; these hooks replace its git logic in every repo. In a jj repo the
   # worktree is a jj workspace on trunk; elsewhere it's what Claude Code would
-  # make, a git worktree on its own branch.
+  # make, a git worktree on its own branch. Either way it goes in the main
+  # checkout, even for a session started in another worktree, since removing
+  # that one would delete everything nested in it.
   worktreeCreate = pkgs.writeShellApplication {
     name = "claude-worktree-create";
     runtimeInputs = [hm.programs.jujutsu.package hm.programs.git.package pkgs.jq];
@@ -35,13 +37,14 @@
       name=$(jq -er .name <<<"$input")
       dir=''${CLAUDE_PROJECT_DIR:-$(jq -er .cwd <<<"$input")}
       if root=$(jj --ignore-working-copy -R "$dir" workspace root 2>/dev/null); then
+        root=$(jj --ignore-working-copy -R "$root" workspace root --name default 2>/dev/null || echo "$root")
         path=$root/.claude/worktrees/$name
         mkdir -p "$(dirname "$path")"
         # jj registers a git worktree for the new workspace only when run from
         # a colocated one, which the project's checkout is
         jj -R "$root" workspace add --name "$name" -r 'coalesce(trunk() ~ root(), @-)' "$path" >&2
       else
-        root=$(git -C "$dir" rev-parse --show-toplevel)
+        root=$(git -C "$dir" worktree list --porcelain | sed -n '1s/^worktree //p')
         path=$root/.claude/worktrees/$name
         base=$(git -C "$root" rev-parse --verify --quiet 'origin/HEAD^{commit}' || git -C "$root" rev-parse HEAD)
         git -C "$root" worktree add -b "worktree-$name" "$path" "$base" >&2
@@ -54,19 +57,34 @@
     runtimeInputs = [hm.programs.jujutsu.package hm.programs.git.package pkgs.jq];
     text = ''
       path=$(jq -er .worktree_path)
+      cd /
       [ -d "$path" ] || exit 0
       name=$(basename "$path")
+      if [ -n "$(find "$path/.claude/worktrees" -mindepth 1 -maxdepth 1 2>/dev/null)" ]; then
+        echo "$path has worktrees nested in it, which removing it would delete" >&2
+        exit 1
+      fi
+      # Whatever ran this hook may still be in the worktree, but nothing else may
+      callers=" $$ "
+      pid=$$
+      while [ "$pid" -gt 1 ] && pid=$(sed -n 's/^PPid:\s*//p' "/proc/$pid/status"); do
+        callers+="$pid "
+      done
+      for proc in /proc/[0-9]*; do
+        cwd=$(readlink "$proc/cwd" 2>/dev/null) || continue
+        if [[ $cwd/ == "$path"/* && $callers != *" ''${proc#/proc/} "* ]]; then
+          echo "$path is in use by pid ''${proc#/proc/}" >&2
+          exit 1
+        fi
+      done
       if [ -d "$path/.jj" ]; then
         [ "$name" != default ]
         [ "$(jj --ignore-working-copy -R "$path" workspace root)" = "$path" ]
         jj --ignore-working-copy -R "$path" workspace list -T 'name ++ "\n"' | grep -qxF "$name"
-        # Record the workspace's edits before forgetting it: forget drops its
-        # working-copy commit only when that's empty, and if another workspace
-        # rewrote that commit, update-stale keeps the edits in a divergent copy
+        # jj won't run in a stale workspace; update-stale keeps its edits, in a
+        # divergent copy if another workspace rewrote its working-copy commit
         jj -R "$path" workspace update-stale >&2
-        jj -R "$path" status >&2
-        jj -R "$path" workspace forget "$name" >&2
-        rm -rf -- "$path"
+        jj -R "$path" workspace remove "$name" >&2
       else
         common=$(git -C "$path" rev-parse --path-format=absolute --git-common-dir)
         # both refuse to drop uncommitted changes or an unmerged branch
@@ -116,7 +134,9 @@
     - Write multi-step diagnostics as small single-purpose scripts in the scratchpad, each with a header comment saying what it does, and keep read-only queries apart from anything that changes state. Short one-liners can stay inline.
 
     ## Worktrees
-    - To isolate work in a worktree, call `EnterWorktree` with a `name`. On this host a WorktreeCreate hook makes that a jj workspace on trunk in a jj repo, not a git branch (elsewhere, a git worktree on its own branch), and Claude Code forgets the workspace and deletes its directory with the session, keeping its commits. Don't make workspaces by hand or enter one by `path`, since that skips the cleanup.
+    - Make each code change in its own workspace: call `EnterWorktree` before editing files; a name is optional. On this host a WorktreeCreate hook makes that a jj workspace on trunk in a jj repo, not a git branch (elsewhere, a git worktree on its own branch). Don't make workspaces by hand or enter one by `path`, since that skips the cleanup.
+    - Commits outlive the workspace, so it's disposable. Once the change is committed and nothing more needs its files, such as a build or deploy, leave with `ExitWorktree`, `action: "remove"` and `discard_changes: true`; this is the user's standing confirmation for that flag. Claude Code can't check a hook-made worktree, so it asks for the flag, but the WorktreeRemove hook never drops work: in jj it commits leftover edits, in git it refuses a dirty worktree and keeps an unmerged branch, and it refuses while anything else is running there. Refer to the change by its change id, since the path goes away.
+    - For a follow-up, enter a new workspace and continue the change there with `jj edit <change>`. Workspaces left behind go with their session.
 
     ## Commits and pull requests
     - Keep commit body bullets to a line or two each, giving what changed and why. Leave out details the code or its comments already show. Keep a reason from the conversation only when it explains something technical in the change.
