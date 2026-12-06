@@ -128,9 +128,8 @@ in {
       systemd.services.btrbk-btrbk = {
         wants = ["network-online.target"];
         after = ["network-online.target"];
-        # the timer catches up right after resume, before DNS is back (see
-        # tailscale-restart-on-resume), so retry rather than wait an hour. A
-        # run whose target fails skips snapshot cleanup, so retrying until the
+        # retry a send that's cut off midway rather than wait an hour. A run
+        # whose target fails skips snapshot cleanup, so retrying until the
         # target is back would pile up snapshots while offline
         serviceConfig = {
           Restart = "on-failure";
@@ -155,6 +154,24 @@ in {
           message = "backup target ${target} of ${hostName} must be an ssh host that sets backup.receive";
         })
         targets;
+      # the timer catches up the moment the host resumes, while
+      # tailscale-restart-on-resume has tailscaled down and nothing resolves
+      # (network-online.target stays reached across sleep). Counted in tries
+      # so that sleeping mid-wait doesn't use the wait up
+      systemd.services.btrbk-btrbk.serviceConfig.ExecStartPre = let
+        waitForTargets = pkgs.writeShellApplication {
+          name = "btrbk-wait-for-targets";
+          runtimeInputs = [pkgs.coreutils pkgs.getent];
+          text = ''
+            for _ in {1..60}; do
+              timeout 5 getent ahosts ${lib.escapeShellArgs targets} >/dev/null && exit 0
+              sleep 2
+            done
+            echo "backup targets still don't resolve, running btrbk anyway" >&2
+            exit 1
+          '';
+        };
+      in "-${lib.getExe waitForTargets}";
       services.btrbk.instances.btrbk.settings = {
         ssh_identity = config.sops.secrets.btrbk_ssh_key.path;
         subvolume."/home".target = targetsFor "home";
