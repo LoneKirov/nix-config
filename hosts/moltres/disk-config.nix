@@ -123,7 +123,7 @@
         };
         storage3 = {
           type = "disk";
-          device = "/dev/disk/by-id/wwn-0x50014ee603f533a4";
+          device = "/dev/disk/by-id/wwn-0x5000c500b2dafc1b";
           content = {
             type = "gpt";
             partitions = {
@@ -143,7 +143,7 @@
         };
         storage4 = {
           type = "disk";
-          device = "/dev/disk/by-id/wwn-0x50014ee6aeb46398";
+          device = "/dev/disk/by-id/wwn-0x5000c500b2f77a9f";
           content = {
             type = "gpt";
             partitions = {
@@ -234,7 +234,7 @@
         };
         backup3 = {
           type = "disk";
-          device = "/dev/disk/by-id/wwn-0x50014ee6040ae354";
+          device = "/dev/disk/by-id/wwn-0x5000c500b228e878";
           content = {
             type = "gpt";
             partitions = {
@@ -254,7 +254,7 @@
         };
         backup4 = {
           type = "disk";
-          device = "/dev/disk/by-id/wwn-0x50014ee2b790a924";
+          device = "/dev/disk/by-id/wwn-0x5000c500b1ec91aa";
           content = {
             type = "gpt";
             partitions = {
