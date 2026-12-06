@@ -11,7 +11,7 @@ in {
   # The lid is checked in PAM on every attempt because keeping fprintd from
   # running breaks DMS: it looks for a reader with fprintd-list when it starts,
   # and if fprintd is down then, its lock screen has no fingerprint until DMS
-  # restarts or its lock screen settings are opened.
+  # restarts.
   #
   # Declaring the option again merges this submodule into every PAM service,
   # including ones other modules define. Inside it, `config` is that service's

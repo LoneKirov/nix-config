@@ -68,11 +68,11 @@ in {
           [
             {
               directory = "/var/lib/nixos"; # stores nixos state for generating stable uids and gids
-              inInitrd = true; # make it available for nix in initrd
+              inInitrd = true;
             }
             {
               directory = "/var/lib/systemd";
-              inInitrd = true; # make it available for systemd in initrd
+              inInitrd = true;
             }
             "/var/log"
           ]
@@ -93,7 +93,6 @@ in {
           ];
         files = [
           {
-            # machine id. needs to be available early in boot
             file = "/etc/machine-id";
             inInitrd = true;
           }
