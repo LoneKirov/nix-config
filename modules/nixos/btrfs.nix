@@ -186,8 +186,8 @@ in {
     })
     (lib.mkIf (receive != null) {
       # one key per sending host, confined to that host's directory
-      services.btrbk.sshAccess = lib.mapAttrsToList (name: _: {
-        key = builtins.readFile ../../keys/btrbk-${name}.pub;
+      services.btrbk.sshAccess = lib.mapAttrsToList (name: host: {
+        key = host.backup.publicKey;
         roles = [
           "target"
           "info"
