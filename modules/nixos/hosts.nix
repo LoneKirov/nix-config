@@ -4,7 +4,11 @@
   ...
 }: let
   inherit (lib) mkOption types;
-  hostType = types.submodule ({config, ...}: {
+  hostType = types.submodule ({
+    config,
+    name,
+    ...
+  }: {
     options = {
       gui = mkOption {
         type = types.bool;
@@ -31,6 +35,12 @@
           type = types.nullOr types.str;
           default = null;
           description = "Receives btrbk backups from hosts that list this one in `backup.targets`, each confined to `<receive>/<host>`.";
+        };
+        publicKey = mkOption {
+          type = types.str;
+          default = builtins.readFile ../../keys/btrbk-${name}.pub;
+          defaultText = lib.literalExpression "builtins.readFile ../../keys/btrbk-\${name}.pub";
+          description = "The public half of this host's btrbk ssh key, which its `backup.targets` authorize.";
         };
       };
     };

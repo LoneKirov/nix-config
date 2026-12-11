@@ -6,5 +6,6 @@ _: {
     ./lint.nix
     ./nixvim.nix
     ./packages.nix
+    ./standalone-home-manager.nix
   ];
 }

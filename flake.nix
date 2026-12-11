@@ -88,6 +88,7 @@
       imports = [
         ./modules/flake
         ./hosts
+        ./tests
       ];
     });
 }
