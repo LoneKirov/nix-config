@@ -3,18 +3,12 @@
     powerOnBoot = lib.mkDefault true;
     settings = {
       General = {
-        # Shows battery charge of connected devices on supported
-        # Bluetooth adapters. Defaults to 'false'.
+        # battery charge of connected devices
         Experimental = lib.mkDefault true;
-        # When enabled other devices can connect faster to us, however
-        # the tradeoff is increased power consumption. Defaults to
-        # 'false'.
+        # faster connections, at some power cost
         FastConnectable = lib.mkDefault true;
       };
       Policy = {
-        # Enable all controllers when they are found. This includes
-        # adapters present on start as well as adapters that are plugged
-        # in later on. Defaults to 'true'.
         AutoEnable = lib.mkDefault true;
       };
     };

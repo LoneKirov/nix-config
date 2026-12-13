@@ -133,6 +133,12 @@
     ## Commands
     - Write multi-step diagnostics as small single-purpose scripts in the scratchpad, each with a header comment saying what it does, and keep read-only queries apart from anything that changes state. Short one-liners can stay inline.
 
+    ## Code comments
+    - Most code needs no comment. Comment only what the code can't show, such as an upstream bug or a constraint set somewhere else, in a line or two.
+    - Reasons for a design choice, such as why a value lives in a secret or why an alternative was rejected, go in the commit message. Setup and deploy steps go in the PR description.
+    - Before committing, reread new comments and cut any that restate the code, describe the change or repeat another comment.
+    - Don't shorten a comment that explains a constraint just to make it shorter. Keep what a reader needs to avoid "fixing" the code back into the bug, and keep it in plain sentences rather than a terse summary.
+
     ## Worktrees
     - Make each code change in its own workspace: call `EnterWorktree` before editing files; a name is optional. On this host a WorktreeCreate hook makes that a jj workspace on trunk in a jj repo, not a git branch (elsewhere, a git worktree on its own branch). Don't make workspaces by hand or enter one by `path`, since that skips the cleanup.
     - Commits outlive the workspace, so it's disposable. Once the change is committed and nothing more needs its files, such as a build or deploy, leave with `ExitWorktree`, `action: "remove"` and `discard_changes: true`; this is the user's standing confirmation for that flag. Claude Code can't check a hook-made worktree, so it asks for the flag, but the WorktreeRemove hook never drops work: in jj it commits leftover edits, in git it refuses a dirty worktree and keeps an unmerged branch, and it refuses while anything else is running there. Refer to the change by its change id, since the path goes away.
@@ -291,12 +297,9 @@
       };
   };
 in {
-  # Managed settings rather than ~/.claude/settings.json: the file is
-  # root-owned, so a process running as the user can't loosen these rules, and
-  # they sit above the user's own settings, which keep the preferences Claude
-  # Code writes itself (theme, model, effort). On WSL, interop lets any process
-  # get root through `wsl.exe -u root`, so there this is shared config rather
-  # than a lock.
+  # The file is root-owned, so a process running as the user can't loosen these
+  # rules. On WSL, interop lets any process get root through `wsl.exe -u root`,
+  # so there this is shared config rather than a lock.
   config = lib.mkIf (flakeCheckout != null) {
     environment.etc."claude-code/managed-settings.json" = {
       source = (pkgs.formats.json {}).generate "claude-code-managed-settings.json" settings;

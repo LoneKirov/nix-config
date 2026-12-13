@@ -47,9 +47,9 @@
       url = "github:AvengeMedia/base46";
       flake = false;
     };
-    # boot splash from a multi-package repo. Pinned to a reviewed commit that
-    # Dependabot leaves alone, so updating it means reviewing the new code;
-    # flake = false keeps the repo's own inputs out of flake.lock
+    # boot splash from a multi-package repo, pinned to a reviewed commit that
+    # Dependabot leaves alone; flake = false keeps the repo's own inputs out of
+    # flake.lock
     plymouth-nixos-chase = {
       url = "github:DanielTallon/nix-packages/8a9e67813b2087ba9c1ccbbde5fdace122f203db";
       flake = false;

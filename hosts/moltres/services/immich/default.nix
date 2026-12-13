@@ -32,8 +32,6 @@ in {
         # moltres's UHD 630 only gets Quick Sync through Intel's discontinued
         # Media SDK
         ffmpeg.accel = "vaapi";
-        # the best search recall for its speed in immich's CLIP benchmarks; the
-        # larger models cost 4-10x the CPU time for about a point more
         machineLearning.clip.modelName = "ViT-B-16-SigLIP2__webli";
         oauth = {
           enabled = true;
@@ -45,8 +43,7 @@ in {
       };
     };
 
-    # the tuning from immich's own postgres image, in its SSD variant since the
-    # database lives on the NVMe
+    # the tuning from immich's own postgres image
     # https://github.com/immich-app/base-images/blob/main/postgres/postgresql.ssd.conf
     postgresql.settings = {
       shared_buffers = "512MB";

@@ -100,7 +100,6 @@ in {
       };
     }
     (lib.mkIf config.preservation.enable {
-      # need /persistent available in initrd so preservation has access to it
       fileSystems.${persistentMountpoint}.neededForBoot = true;
       preservation.preserveAt.${persistentMountpoint} = {
         directories = map (withCreateOnly "directory" "0755") config.persist.directories;
