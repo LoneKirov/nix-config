@@ -4,6 +4,7 @@
     ./bluetooth.nix
     ./boot.nix
     ./btrfs.nix
+    ./ci-upgrade.nix
     ./claude-code.nix
     ./comma.nix
     ./dbus.nix

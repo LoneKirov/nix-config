@@ -69,16 +69,21 @@ jobs:
           nix eval --raw .#packages.${{ matrix.system }} --apply 'p: toString (map (n: ".#" + n) (builtins.attrNames p))' \
             | xargs nix build --no-link --print-out-paths \
             | nix run --inputs-from . nixpkgs#cachix -- push lonekirov
-      # slowpoke upgrades to the path recorded here rather than evaluating the
-      # flake itself; by now it's in cache.kanto.casa
-      - name: Record slowpoke's system on the commit
-        if: env.CACHE_UPLOAD == 'true' && matrix.system == 'aarch64-linux'
+      # hosts with upgrade.fromCI upgrade to the path recorded here rather than
+      # evaluating the flake themselves; by now it's in cache.kanto.casa
+      - name: Record CI-upgraded hosts' systems on the commit
+        if: env.CACHE_UPLOAD == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          path=$(nix eval --raw .#nixosConfigurations.slowpoke.config.system.build.toplevel.outPath)
-          nix run --inputs-from . nixpkgs#gh -- api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
-            -f state=success \
-            -f context=system/slowpoke \
-            -f description="$path" \
-            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          hosts=$(nix eval --raw .#nixosConfigurations --apply 'cs: toString (builtins.filter
+            (n: cs.${n}.config.upgrade.fromCI && cs.${n}.pkgs.stdenv.hostPlatform.system == "${{ matrix.system }}")
+            (builtins.attrNames cs))')
+          for host in $hosts; do
+            path=$(nix eval --raw ".#nixosConfigurations.$host.config.system.build.toplevel.outPath")
+            nix run --inputs-from . nixpkgs#gh -- api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+              -f state=success \
+              -f context="system/$host" \
+              -f description="$path" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          done
