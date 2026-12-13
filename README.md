@@ -19,6 +19,7 @@
 | 🪟 | **articuno-wsl** | NixOS on WSL |
 | 🧬 | **mew** | Framework laptop: niri + Dux Shell |
 | 🔥 | **moltres** | Home server: media, SSO, binary cache, backups |
+| ⛰️ | **sandshrew** | VPS: public entry to moltres's services |
 | 💤 | **slowpoke** | Raspberry Pi 3: Tailscale exit node |
 
 Hosts and their roles are declared in [`hosts/default.nix`](hosts/default.nix); the shared modules in [`modules/`](modules) turn those roles into config. Kinds of machine, like a Raspberry Pi model, live in [`profiles/`](profiles) for host directories to import.
@@ -28,8 +29,9 @@ flowchart LR
   main[(GitHub main)] --> ci[Nix CI]
   ci -- "push builds" --> moltres[🔥 moltres]
   ci -- "push packages" --> cachix[(lonekirov.cachix.org)]
-  moltres -- "cache.kanto.casa" --> slowpoke[💤 slowpoke] & articuno[❄️ articuno] & mew[🧬 mew]
-  main -. "daily auto-upgrade" .-> moltres & slowpoke
+  moltres -- "cache.kanto.casa" --> slowpoke[💤 slowpoke] & sandshrew[⛰️ sandshrew] & articuno[❄️ articuno] & mew[🧬 mew]
+  main -. "daily auto-upgrade" .-> moltres & slowpoke & sandshrew
+  internet((internet)) -- "immich, pocket-id, seerr" --> sandshrew -- "tailnet" --> moltres
   articuno & mew -- "btrbk" --> moltres
 ```
 

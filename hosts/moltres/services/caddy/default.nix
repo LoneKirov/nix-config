@@ -50,6 +50,11 @@
         email caddy@adammill.dev
         order authenticate before respond
         acme_dns cloudflare {$CLOUDFLARE_API_TOKEN}
+        # with shared wildcard certificates, a connection sandshrew forwards
+        # could otherwise ask for a LAN-only host in its Host header
+        servers {
+          strict_sni_host on
+        }
         # kanto.casa has split DNS: the LAN answers only A records for it and
         # redirects all port-53 traffic, so the DNS challenge's zone lookup
         # and propagation check would never see the public zone. OpenDNS also
