@@ -56,11 +56,6 @@ jobs:
       - name: Run NixOS VM tests one at a time
         if: matrix.system == 'x86_64-linux'
         run: |
-          # temporary: if the runner is shut down again, the log keeps its
-          # last kernel messages and load
-          sudo dmesg --follow-new --ctime &
-          vmstat -t 5 &
-          trap 'jobs -p | xargs -r kill' EXIT
           mapfile -t checks < <(nix eval --raw .#checks.x86_64-linux --apply \
             'c: builtins.concatStringsSep "\n" (map (n: ".#checks.x86_64-linux.${n}") (builtins.filter (n: builtins.substring 0 3 n == "vm-") (builtins.attrNames c)))')
           nix build --no-link "${checks[@]/%/.driver}"
