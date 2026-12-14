@@ -78,9 +78,23 @@ in {
       allowedUDPPorts = [53];
     };
 
+    # Every userns=auto container takes its namespace from this pool, sized by
+    # the highest ID in its image: a distroless image lists nobody (65534) and
+    # needs almost 65536 IDs on its own. The range is the one podman documents.
     users.users.containers = {
       isSystemUser = true;
-      autoSubUidGidRange = true;
+      subUidRanges = [
+        {
+          startUid = 2147483647;
+          count = 2147483648;
+        }
+      ];
+      subGidRanges = [
+        {
+          startGid = 2147483647;
+          count = 2147483648;
+        }
+      ];
       description = "User required by podman to get subuids from.";
       group = "containers";
     };
