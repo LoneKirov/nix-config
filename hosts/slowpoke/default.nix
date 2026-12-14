@@ -9,6 +9,8 @@ _: {
 
   # evaluating the flake takes this Pi hours of swapping
   upgrade.fromCI = true;
+  # sudo uses the forwarded ssh agent (modules/nixos/pam.nix)
+  user.passwordSopsFile = null;
 
   system.stateVersion = "26.11";
   hardware.facter.reportPath = ./facter.json;
