@@ -23,10 +23,16 @@ in {
     environmentFile = config.sops.secrets.atticd.path;
     settings = {
       listen = "[::]:${toString port}";
-      api-endpoint = "https://attic.kanto.casa/";
-      # sandshrew reaches the cache on Caddy's edge port, and attic compares
-      # the whole Host header, port included
-      allowed-hosts = ["attic.kanto.casa" "cache.kanto.casa" "cache.kanto.casa:8443"];
+      # clients push to this endpoint whatever URL they logged in with, and
+      # the tailnet ACL lets CI reach moltres only on Caddy's edge port
+      api-endpoint = "https://attic.kanto.casa:8443/";
+      # attic compares the whole Host header, port included
+      allowed-hosts = [
+        "attic.kanto.casa"
+        "attic.kanto.casa:8443"
+        "cache.kanto.casa"
+        "cache.kanto.casa:8443"
+      ];
       garbage-collection.default-retention-period = "1 month";
     };
   };
@@ -37,7 +43,7 @@ in {
   ];
 
   services.caddy-podman = {
-    edgeDomains = ["cache.kanto.casa"];
+    edgeDomains = ["attic.kanto.casa" "cache.kanto.casa"];
     virtualHosts = {
       "attic.kanto.casa" = ''
         reverse_proxy host.containers.internal:${toString port}
