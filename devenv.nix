@@ -25,8 +25,7 @@
       sops
     ];
 
-  # the kirov age key is the Bitwarden secure note "kirov age key", so sops
-  # reads it through rbw and it never sits unencrypted on disk
+  # the kirov age key is the Bitwarden secure note "kirov age key"
   env.SOPS_AGE_KEY_CMD = pkgs.writeShellScript "sops-age-key" ''
     # rbw hands pinentry the tty on its stdin, but sops runs key commands with
     # stdin on /dev/null, so pass on the terminal sops is running in

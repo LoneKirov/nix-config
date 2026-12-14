@@ -11,7 +11,6 @@
       folding.enable = true;
     };
 
-    # keep treesitter folds open by default
     opts.foldenable = lib.mkIf config.plugins.treesitter.enable false;
   };
 }

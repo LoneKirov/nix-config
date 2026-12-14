@@ -9,8 +9,6 @@ in {
   options.programs.faugus-flatpak.enable = lib.mkEnableOption "faugus-flatpak";
 
   config = lib.mkIf config.programs.faugus-flatpak.enable {
-    # The flatpak can already reach all of home, so unlike Steam it needs no
-    # override for the games folder.
     services.flatpak.packages = ["io.github.Faugus.faugus-launcher"];
 
     # Faugus fills in a new game's prefix as <default-prefix>/<title>, so the

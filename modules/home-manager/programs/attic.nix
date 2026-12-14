@@ -18,8 +18,7 @@ in {
       };
       watchStore = ["kanto"];
     };
-    # pushing everything isn't worth it away from home, so watch-store only
-    # runs when started: systemctl --user start attic-watch-store--kanto
+    # runs only when started: systemctl --user start attic-watch-store--kanto
     systemd.user.services."attic-watch-store--kanto".Install.WantedBy = lib.mkForce [];
   };
 }

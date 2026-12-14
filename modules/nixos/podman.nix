@@ -56,10 +56,8 @@ in {
       podman.autoPrune.enable = true;
     };
 
-    # Containers build their images from Containerfiles beside their modules,
-    # where Dependabot can update the pinned base images. A container names its
-    # image by build unit, so its own unit doesn't change with the Containerfile;
-    # restarting it reruns the build, which it requires.
+    # A container names its image by build unit, so its own unit doesn't change
+    # with the Containerfile; restarting it reruns the build, which it requires.
     systemd.services = let
       inherit (config.virtualisation.quadlet) builds containers;
     in
