@@ -29,7 +29,7 @@
             "${volumes.pocket-id.ref}:/app/data:idmap"
             "${volumes.pocket-id-cache.ref}:/app/cache:idmap"
           ];
-          healthCmd = "/app/pocket-id healthcheck";
+          healthCmd = ''["/app/pocket-id", "healthcheck"]'';
           healthInterval = "1m30s";
           healthTimeout = "5s";
           healthStartPeriod = "10s";
