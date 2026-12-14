@@ -25,6 +25,7 @@ NixOS and home-manager flake for the hosts listed in the [README](README.md), wh
 - `devenv test` runs `nix flake check --build-all`, the same as CI.
 - Build a single check from the git flake, as in `nix build .#checks.x86_64-linux.lint`. A `path:.` flake also copies in the gitignored `.devenv/`, and the lint check then fails on devenv's own Nix files.
 - The NixOS VM tests in `tests/` are `vm-*` checks on x86_64-linux only, since CI's aarch64 runner has no KVM. `tests/host.nix` makes a node a headless host from `modules/nixos`, with placeholder secrets. For a shell in a test's VMs, build `.#checks.x86_64-linux.vm-boot.driverInteractive` and run `result/bin/nixos-test-driver`.
+- Add or extend a test with a change when a mistake in it would go unnoticed until it broke a host or exposed something: access control, what a host forwards or serves publicly, sudo and ssh, backups, upgrades and boot. Extend an existing test when it covers the same path, and register a new one in `tests/default.nix`. A test imports the module it checks rather than copying its config, with stand-ins only for what can't run offline, such as a container image or the tailnet. Skip a test for a one-line setting that evaluation or the service's own startup already checks. Say which tests you added, or why none were worth it.
 - To confirm a refactor changes no host, compare every host's system derivation against the parent revision:
 
   ```sh
