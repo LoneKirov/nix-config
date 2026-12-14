@@ -50,6 +50,21 @@ jobs:
           nix build --inputs-from . nixpkgs#attic-client --out-link "$RUNNER_TEMP/attic-client"
           XDG_CONFIG_HOME=$RUNNER_TEMP "$RUNNER_TEMP/attic-client/bin/attic" login kanto https://attic.kanto.casa:8443/ "$ATTIC_TOKEN"
       - uses: DeterminateSystems/flake-checker-action@786422608c7bded2bbc9741ad9f91356842bf520 # v14
+      # GitHub has shut runners down mid-job while several tests' VMs ran at
+      # once. Their drivers, which hold the VMs' systems, build in parallel;
+      # then the tests run one at a time, and devenv test finds them built.
+      - name: Run NixOS VM tests one at a time
+        if: matrix.system == 'x86_64-linux'
+        run: |
+          # temporary: if the runner is shut down again, the log keeps its
+          # last kernel messages and load
+          sudo dmesg --follow-new --ctime &
+          vmstat -t 5 &
+          trap 'jobs -p | xargs -r kill' EXIT
+          mapfile -t checks < <(nix eval --raw .#checks.x86_64-linux --apply \
+            'c: builtins.concatStringsSep "\n" (map (n: ".#checks.x86_64-linux.${n}") (builtins.filter (n: builtins.substring 0 3 n == "vm-") (builtins.attrNames c)))')
+          nix build --no-link "${checks[@]/%/.driver}"
+          nix build --no-link --max-jobs 1 "${checks[@]}"
       - name: Run devenv test
         run: CI=true nix run --inputs-from . nixpkgs#devenv -- test
       # pushes what the post-build hook couldn't, also after a failed test so
