@@ -25,8 +25,8 @@ in {
         default = builtins.readFile ../../keys/kirov.pub;
       };
       passwordSopsFile = lib.mkOption {
-        type = types.path;
-        description = "Sops file holding the user's hashed password under the `hashed` key.";
+        type = types.nullOr types.path;
+        description = "Sops file holding the user's hashed password under the `hashed` key, or null for no password.";
       };
       hm = lib.mkOption {
         type = types.deferredModule;
@@ -45,7 +45,7 @@ in {
   };
 
   config = {
-    sops.secrets.user_hashed_password = {
+    sops.secrets.user_hashed_password = lib.mkIf (cfg.passwordSopsFile != null) {
       format = "yaml";
       sopsFile = cfg.passwordSopsFile;
       key = "hashed";
@@ -60,7 +60,7 @@ in {
         "dialout" # serial devices
       ];
       shell = pkgs.fish;
-      hashedPasswordFile = config.sops.secrets.user_hashed_password.path;
+      hashedPasswordFile = lib.mkIf (cfg.passwordSopsFile != null) config.sops.secrets.user_hashed_password.path;
       openssh.authorizedKeys.keys = lib.mkIf config.host.ssh [cfg.sshKey];
     };
 

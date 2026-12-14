@@ -15,6 +15,7 @@
       backup.targets = ["moltres"];
     };
     moltres.backup.receive = "/srv/backup";
+    sandshrew = {};
     slowpoke = {};
   };
 in {
@@ -45,7 +46,7 @@ in {
         ({config, ...}: {
           networking.hostName = name;
           inherit hosts;
-          user.passwordSopsFile = ./${name}/password.sops.yaml;
+          user.passwordSopsFile = lib.mkDefault ./${name}/password.sops.yaml;
           btrbk.sshKeySopsFile = lib.mkIf (config.host.backup.targets != []) ./${name}/btrbk.sops.yaml;
         })
       ];
