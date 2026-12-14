@@ -23,6 +23,7 @@
       boot = ./boot.nix;
       btrbk = ./btrbk.nix;
       ci-upgrade = ./ci-upgrade.nix;
+      passthrough = ./passthrough.nix;
       remote-sudo = ./remote-sudo.nix;
     });
   };

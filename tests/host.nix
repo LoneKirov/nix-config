@@ -78,7 +78,7 @@ in {
     };
 
     # every secret's file is replaced above
-    user.passwordSopsFile = pkgs.emptyFile;
+    user.passwordSopsFile = lib.mkDefault pkgs.emptyFile;
     btrbk.sshKeySopsFile = pkgs.emptyFile;
     # the password is `test`
     vmTest.secrets.user_hashed_password = lib.mkDefault "$6$vmtestsaltvmtest$Vwi9J4hMlRZXQ2LumMZnTU3K.ZrjEf5xvG.SmQh4DM87fcbc5FL4V1aGt9SjhIdVFQKnG7NMzq8kHa9QvEZGp1";
