@@ -164,6 +164,7 @@
       format = "dotenv";
       sopsFile = ./caddy.sops.env;
       key = "";
+      restartUnits = ["caddy.service"];
     };
     virtualisation.quadlet = let
       inherit (config.virtualisation.quadlet) builds containers networks volumes;

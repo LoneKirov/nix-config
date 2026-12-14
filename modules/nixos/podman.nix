@@ -68,6 +68,19 @@ in {
       })
       containers;
 
+    # a container reads its environment files only at start, and a switch that
+    # changes only a secret's value leaves every unit as it was
+    assertions = let
+      inherit (config.virtualisation.quadlet) containers;
+      secrets = lib.attrValues config.sops.secrets ++ lib.attrValues config.sops.templates;
+    in
+      lib.concatLists (lib.mapAttrsToList (name: container:
+        map (secret: {
+          assertion = lib.elem "${name}.service" secret.restartUnits;
+          message = "sops secret ${secret.name} is an environment file of container ${name}, so its restartUnits must include ${name}.service";
+        }) (lib.filter (secret: lib.elem secret.path container.containerConfig.environmentFiles) secrets))
+      containers);
+
     persist.directories = lib.mkIf config.virtualisation.quadlet.enable [
       "/var/lib/containers"
     ];

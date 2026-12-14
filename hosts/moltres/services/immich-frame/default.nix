@@ -5,6 +5,7 @@ in {
     format = "dotenv";
     sopsFile = ./immich-frame.sops.env;
     key = "";
+    restartUnits = ["immich-frame.service"];
   };
 
   virtualisation.quadlet = {

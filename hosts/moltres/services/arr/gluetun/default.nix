@@ -3,6 +3,7 @@
     format = "dotenv";
     sopsFile = ./gluetun.sops.env;
     key = "";
+    restartUnits = ["gluetun.service"];
   };
   virtualisation.quadlet.builds.gluetun.buildConfig.file = "${./Containerfile}";
   virtualisation.quadlet.containers.gluetun = config.lib.quadlet.mkContainer {

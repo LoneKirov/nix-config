@@ -14,6 +14,9 @@ in {
       # only desktops need to manage tailscale without sudo; an empty value
       # clears the operator tailscaled has persisted
       services.tailscale.extraSetFlags = ["--operator=${lib.optionalString config.host.gui config.user.username}"];
+      # a switch restarts only active units, so the oneshot `tailscale set`
+      # would otherwise apply changed flags only once tailscaled restarts
+      systemd.services.tailscaled-set.serviceConfig.RemainAfterExit = true;
       persist.directories = [
         "/var/lib/tailscale"
       ];

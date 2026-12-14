@@ -23,6 +23,7 @@ in {
         format = "dotenv";
         sopsFile = ./beszel-agent.sops.env;
         key = "";
+        restartUnits = ["beszel-agent.service"];
       };
     })
   ];

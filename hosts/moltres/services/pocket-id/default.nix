@@ -4,6 +4,7 @@
       format = "dotenv";
       sopsFile = ./pocket-id.sops.env;
       key = "";
+      restartUnits = ["pocket-id.service"];
     };
     virtualisation.quadlet = let
       inherit (config.virtualisation.quadlet) builds networks volumes;

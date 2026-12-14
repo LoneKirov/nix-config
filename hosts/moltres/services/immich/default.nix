@@ -10,6 +10,7 @@
     format = "yaml";
     sopsFile = ./immich.sops.yaml;
     inherit key;
+    restartUnits = ["immich-server.service"];
   };
 in {
   sops.secrets = {

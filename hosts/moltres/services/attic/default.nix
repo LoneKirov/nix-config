@@ -7,6 +7,7 @@ in {
       format = "dotenv";
       sopsFile = ./atticd.sops.env;
       key = "";
+      restartUnits = ["atticd.service"];
     };
     # attic keeps each cache's signing key in its database. The kanto cache was
     # created with this one, so hosts trust keys/cache.pub, and recreating the
