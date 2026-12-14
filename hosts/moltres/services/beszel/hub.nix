@@ -13,15 +13,18 @@ in {
     "/var/lib/private/beszel-hub" # DynamicUser state
   ];
 
-  services.caddy-podman.virtualHosts.${domain} = ''
-    request_body {
-        max_size 10MB
-    }
-    reverse_proxy host.containers.internal:8090 {
-        transport http {
-            read_timeout 360s
-        }
-    }
-  '';
+  services.caddy-podman = {
+    edgeDomains = [domain];
+    virtualHosts.${domain} = ''
+      request_body {
+          max_size 10MB
+      }
+      reverse_proxy host.containers.internal:8090 {
+          transport http {
+              read_timeout 360s
+          }
+      }
+    '';
+  };
   networking.firewall.interfaces.${config.lib.quadlet.bridgeInterfaces}.allowedTCPPorts = [8090];
 }

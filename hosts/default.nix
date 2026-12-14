@@ -14,7 +14,14 @@
       gui = true;
       backup.targets = ["moltres"];
     };
-    moltres.backup.receive = "/srv/backup";
+    moltres = {
+      backup.receive = "/srv/backup";
+      publicDomains = [
+        "immich.kanto.casa"
+        "pocket-id.kanto.casa"
+        "seerr.kanto.casa"
+      ];
+    };
     sandshrew = {};
     slowpoke = {};
   };
