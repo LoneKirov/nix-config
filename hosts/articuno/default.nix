@@ -3,7 +3,7 @@
     ./bluetooth.nix
     ./btrfs.nix
     ./disk-config.nix
-    # ./howdy.nix
+    ./howdy.nix
     ./lanzaboote.nix
     ./nvidia.nix
     ./services
