@@ -21,7 +21,12 @@ in {
 
   services.nginx = {
     enable = true;
+    # each forwarded connection holds two, and systemd's soft limit of 1024
+    # file descriptors would cap nginx below that
+    eventsConfig = "worker_connections 8192;";
+    appendConfig = "worker_rlimit_nofile 16384;";
     streamConfig = ''
+      limit_conn_zone $binary_remote_addr zone=perclient:1m;
       # `resolve` lets nginx start before tailscaled is up
       resolver 100.100.100.100 valid=60s;
       upstream moltres {
@@ -37,6 +42,9 @@ in {
         listen 443;
         listen [::]:443;
         ssl_preread on;
+        # a client sends its TLS hello right away
+        preread_timeout 5s;
+        limit_conn perclient 64;
         proxy_pass $upstream;
         proxy_protocol on;
       }
