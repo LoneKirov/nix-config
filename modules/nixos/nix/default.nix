@@ -46,6 +46,10 @@
         };
       };
     };
+    # sudo on headless hosts authenticates with the forwarded ssh agent
+    # (modules/nixos/pam.nix), so nh needn't ask for a password; a host that
+    # uses a sudo password, such as a desktop, needs `-e auto`
+    environment.sessionVariables.NH_ELEVATION_STRATEGY = lib.mkDefault "empty-password";
     environment.systemPackages = with pkgs; [
       dix
       nix-output-monitor
