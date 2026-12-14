@@ -54,6 +54,7 @@
     domains = lib.concatStringsSep "\n" (
       lib.mapAttrsToList (domain: extraConfig: ''
         ${domain}${lib.optionalString (lib.elem domain onEdgePort) ", ${domain}:${toString edgePort}"} {
+          header Strict-Transport-Security "max-age=31536000"
           ${extraConfig}
         }
       '')
