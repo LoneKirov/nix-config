@@ -4,9 +4,11 @@ _: {
     ./nix.nix
     ./services
     ./tailscale.nix
-    ./upgrade.nix
     ./watchdog.nix
   ];
+
+  # evaluating the flake takes this Pi hours of swapping
+  upgrade.fromCI = true;
 
   system.stateVersion = "26.11";
   hardware.facter.reportPath = ./facter.json;

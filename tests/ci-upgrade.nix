@@ -1,8 +1,7 @@
-# slowpoke upgrades to the system CI records on main's newest commit
-# (hosts/slowpoke/upgrade.nix), unless a btrfs scrub is running
-# (modules/nixos/btrfs.nix). nixos-rebuild changes have broken the upgrade
-# before, so it runs here against a stand-in for GitHub's API, on x86_64 since
-# CI has no KVM for aarch64
+# A host with upgrade.fromCI upgrades to the system CI records on main's newest
+# commit (modules/nixos/ci-upgrade.nix), unless a btrfs scrub is running
+# (modules/nixos/btrfs.nix). It runs against a stand-in for GitHub's API, on
+# x86_64 since CI has no KVM for aarch64
 {hostPkgs, ...}: let
   tls = hostPkgs.runCommand "api-github-com-tls" {nativeBuildInputs = [hostPkgs.openssl];} ''
     mkdir $out
@@ -11,14 +10,12 @@
       -keyout $out/key.pem -out $out/cert.pem
   '';
 in {
-  name = "slowpoke-upgrade";
+  name = "ci-upgrade";
 
   nodes.slowpoke = {lib, ...}: {
-    imports = [
-      ./host.nix
-      ../hosts/slowpoke/nix.nix
-      ../hosts/slowpoke/upgrade.nix
-    ];
+    imports = [./host.nix];
+
+    upgrade.fromCI = true;
 
     # the test starts the upgrade itself
     systemd.timers.nixos-upgrade.wantedBy = lib.mkForce [];

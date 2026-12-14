@@ -22,8 +22,8 @@
       })) {
       boot = ./boot.nix;
       btrbk = ./btrbk.nix;
+      ci-upgrade = ./ci-upgrade.nix;
       remote-sudo = ./remote-sudo.nix;
-      slowpoke-upgrade = ./slowpoke-upgrade.nix;
     });
   };
 }
