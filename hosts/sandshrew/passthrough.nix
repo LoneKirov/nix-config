@@ -3,11 +3,7 @@
   lib,
   ...
 }: let
-  public = [
-    "immich.kanto.casa"
-    "pocket-id.kanto.casa"
-    "seerr.kanto.casa"
-  ];
+  public = config.hosts.moltres.publicDomains;
 in {
   sops = {
     secrets.moltres-tailnet-name = {
@@ -16,7 +12,8 @@ in {
       key = "moltres_name";
     };
     templates.nginx-moltres-upstream = {
-      content = "server ${config.sops.placeholder.moltres-tailnet-name}:443 resolve;\n";
+      # the port moltres's Caddy serves its publicDomains on
+      content = "server ${config.sops.placeholder.moltres-tailnet-name}:8443 resolve;\n";
       owner = config.services.nginx.user;
       restartUnits = ["nginx.service"];
     };
@@ -41,6 +38,7 @@ in {
         listen [::]:443;
         ssl_preread on;
         proxy_pass $upstream;
+        proxy_protocol on;
       }
     '';
     virtualHosts =

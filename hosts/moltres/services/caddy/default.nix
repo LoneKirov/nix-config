@@ -22,9 +22,23 @@
         host are aborted.
       '';
     };
+    edgeDomains = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = ''
+        Virtual hosts that sandshrew's own services use, such as the Nix
+        cache. Like `host.publicDomains`, they are also served on the edge
+        port, the only port on moltres that the tailnet ACL lets sandshrew
+        reach.
+      '';
+    };
   };
   config = let
     cfg = config.services.caddy-podman;
+    # serves `host.publicDomains` to sandshrew, which forwards public
+    # connections here with a PROXY protocol header
+    edgePort = 8443;
+    onEdgePort = config.host.publicDomains ++ cfg.edgeDomains;
     containerAddHosts = lib.mapAttrsToList (domain: _: "${domain}:127.0.0.1") cfg.virtualHosts;
     trustLogins = lib.concatStringsSep "\n" (
       lib.mapAttrsToList (domain: _: ''
@@ -33,13 +47,13 @@
       cfg.virtualHosts
     );
     wildcards = lib.concatMapStringsSep "\n" (domain: ''
-      ${domain} {
+      ${domain}, ${domain}:${toString edgePort} {
         abort
       }
     '') (lib.unique cfg.wildcardDomains);
     domains = lib.concatStringsSep "\n" (
       lib.mapAttrsToList (domain: extraConfig: ''
-        ${domain} {
+        ${domain}${lib.optionalString (lib.elem domain onEdgePort) ", ${domain}:${toString edgePort}"} {
           ${extraConfig}
         }
       '')
@@ -54,6 +68,24 @@
         # could otherwise ask for a LAN-only host in its Host header
         servers {
           strict_sni_host on
+        }
+        # a port's own servers block replaces the one above
+        servers :${toString edgePort} {
+          strict_sni_host on
+          listener_wrappers {
+            proxy_protocol {
+              # sandshrew's IPv4 and IPv6 tailnet addresses as /32 and
+              # /128 prefixes; it reaches moltres over both. Its own
+              # requests carry no header, and from any other source a
+              # header is ignored, so no one else can choose the client
+              # address apps see.
+              allow {$EDGE_PREFIXES}
+              fallback_policy ignore
+            }
+            tls
+          }
+          # sandshrew forwards only TCP
+          protocols h1 h2
         }
         # kanto.casa has split DNS: the LAN answers only A records for it and
         # redirects all port-53 traffic, so the DNS challenge's zone lookup
@@ -122,6 +154,11 @@
         caddy fmt - < ${caddyfile} > $out
       '';
   in {
+    # Tailscale masquerades traffic it forwards from tailscale0, and podman's
+    # port mapping counts as forwarding, so Caddy would see every tailnet peer
+    # as the podman bridge, and ignore sandshrew's PROXY headers as coming
+    # from an address it doesn't allow
+    services.tailscale.extraSetFlags = ["--snat-subnet-routes=false"];
     sops.secrets.caddy = {
       format = "dotenv";
       sopsFile = ./caddy.sops.env;
@@ -151,7 +188,7 @@
             arr.ref
             esphome.ref
           ];
-          publishPorts = ["80:80" "443:443"];
+          publishPorts = ["80:80" "443:443" "${toString edgePort}:${toString edgePort}"];
           addHosts = containerAddHosts;
           environmentFiles = [config.sops.secrets.caddy.path];
           environments = {
@@ -164,31 +201,33 @@
         };
       };
     };
-    services.caddy-podman.wildcardDomains = [
-      "*.kanto.casa"
-      "*.moltres.kanto.casa"
-      "*.vulpix.kanto.casa"
-    ];
-    services.caddy-podman.virtualHosts = {
-      "openwebui.kanto.casa" = ''
-        reverse_proxy vulpix.lan:8080
-      '';
-      "kvm.moltres.kanto.casa" = ''
-        reverse_proxy moltres-kvm.lan:443 {
-          transport http {
-            tls
-            tls_insecure_skip_verify
+    services.caddy-podman = {
+      wildcardDomains = [
+        "*.kanto.casa"
+        "*.moltres.kanto.casa"
+        "*.vulpix.kanto.casa"
+      ];
+      virtualHosts = {
+        "openwebui.kanto.casa" = ''
+          reverse_proxy vulpix.lan:8080
+        '';
+        "kvm.moltres.kanto.casa" = ''
+          reverse_proxy moltres-kvm.lan:443 {
+            transport http {
+              tls
+              tls_insecure_skip_verify
+            }
           }
-        }
-      '';
-      "kvm.vulpix.kanto.casa" = ''
-        reverse_proxy vulpix-kvm.lan:443 {
-          transport http {
-            tls
-            tls_insecure_skip_verify
+        '';
+        "kvm.vulpix.kanto.casa" = ''
+          reverse_proxy vulpix-kvm.lan:443 {
+            transport http {
+              tls
+              tls_insecure_skip_verify
+            }
           }
-        }
-      '';
+        '';
+      };
     };
   };
 }

@@ -13,6 +13,7 @@ in {
       services.beszel.agent = {
         environment = {
           DOCKER_HOST = "unix:///run/podman/podman.sock";
+          HUB_URL = lib.mkDefault "https://beszel.kanto.casa";
         };
         environmentFile = config.sops.secrets.beszel-agent.path;
         smartmon.enable = true;

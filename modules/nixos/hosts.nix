@@ -25,6 +25,12 @@
         default = ! config.gui && ! config.wsl;
         description = "Runs sshd; other hosts get ssh config for it.";
       };
+      publicDomains = mkOption {
+        type = types.listOf types.str;
+        default = [];
+        example = ["photos.example.com"];
+        description = "Names this host serves to the internet, which sandshrew forwards to it.";
+      };
       backup = {
         targets = mkOption {
           type = types.listOf types.str;

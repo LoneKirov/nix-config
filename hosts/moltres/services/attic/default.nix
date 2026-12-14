@@ -24,7 +24,9 @@ in {
     settings = {
       listen = "[::]:${toString port}";
       api-endpoint = "https://attic.kanto.casa/";
-      allowed-hosts = ["attic.kanto.casa" "cache.kanto.casa"];
+      # sandshrew reaches the cache on Caddy's edge port, and attic compares
+      # the whole Host header, port included
+      allowed-hosts = ["attic.kanto.casa" "cache.kanto.casa" "cache.kanto.casa:8443"];
       garbage-collection.default-retention-period = "1 month";
     };
   };
@@ -34,16 +36,19 @@ in {
     "/var/lib/private/atticd" # DynamicUser state
   ];
 
-  services.caddy-podman.virtualHosts = {
-    "attic.kanto.casa" = ''
-      reverse_proxy host.containers.internal:${toString port}
-    '';
-    # hosts substitute from the root of cache.kanto.casa, while attic serves
-    # each cache under /<cache>/, so this one serves only the kanto cache
-    "cache.kanto.casa" = ''
-      rewrite * /${cache}{uri}
-      reverse_proxy host.containers.internal:${toString port}
-    '';
+  services.caddy-podman = {
+    edgeDomains = ["cache.kanto.casa"];
+    virtualHosts = {
+      "attic.kanto.casa" = ''
+        reverse_proxy host.containers.internal:${toString port}
+      '';
+      # hosts substitute from the root of cache.kanto.casa, while attic serves
+      # each cache under /<cache>/, so this one serves only the kanto cache
+      "cache.kanto.casa" = ''
+        rewrite * /${cache}{uri}
+        reverse_proxy host.containers.internal:${toString port}
+      '';
+    };
   };
   networking.firewall.interfaces.${config.lib.quadlet.bridgeInterfaces}.allowedTCPPorts = [port];
 }
