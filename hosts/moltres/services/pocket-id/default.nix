@@ -6,9 +6,10 @@
       key = "";
     };
     virtualisation.quadlet = let
-      inherit (config.virtualisation.quadlet) builds networks;
+      inherit (config.virtualisation.quadlet) builds networks volumes;
     in {
       volumes.pocket-id = {};
+      volumes.pocket-id-cache = {};
       builds.pocket-id.buildConfig.file = "${./Containerfile}";
       containers.pocket-id = config.lib.quadlet.mkContainer {
         unitConfig = {
@@ -24,7 +25,8 @@
             MAXMIND_LICENSE_KEY = "";
           };
           volumes = [
-            "${config.virtualisation.quadlet.volumes.pocket-id.ref}:/app/data:idmap"
+            "${volumes.pocket-id.ref}:/app/data:idmap"
+            "${volumes.pocket-id-cache.ref}:/app/cache:idmap"
           ];
           healthCmd = "/app/pocket-id healthcheck";
           healthInterval = "1m30s";
