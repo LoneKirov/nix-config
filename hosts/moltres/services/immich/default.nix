@@ -33,8 +33,10 @@ in {
         # Media SDK
         ffmpeg.accel = "vaapi";
         machineLearning.clip.modelName = "ViT-B-16-SigLIP2__webli";
+        passwordLogin.enabled = false;
         oauth = {
           enabled = true;
+          autoRegister = false;
           issuerUrl = "https://pocket-id.kanto.casa";
           clientId._secret = config.sops.secrets.immich-oauth-client-id.path;
           clientSecret._secret = config.sops.secrets.immich-oauth-client-secret.path;
