@@ -7,19 +7,17 @@
     enable = lib.mkDefault true;
     enableDefaultConfig = false;
     settings = let
-      # headless hosts authenticate sudo against the forwarded agent (see
-      # modules/nixos/pam.nix); the rest have no use for it
-      withRssh = lib.filterAttrs (_: host: host.ssh && ! host.gui) (osConfig.hosts or {});
+      sshHosts = lib.filterAttrs (_: host: host.ssh) (osConfig.hosts or {});
       settings =
-        lib.mapAttrsToList (name: _: {
-          "${name}" = {
-            forwardAgent = true;
-          };
-          "${name}.lan" = {
-            forwardAgent = true;
-          };
+        lib.mapAttrsToList (name: host: let
+          # headless hosts authenticate sudo against the forwarded agent (see
+          # modules/nixos/pam.nix); gui hosts run their own rbw agent
+          block = lib.optionalAttrs (! host.gui) {forwardAgent = true;};
+        in {
+          "${name}" = block;
+          "${name}.lan" = block;
         })
-        withRssh;
+        sshHosts;
     in
       lib.mkMerge settings;
   };
