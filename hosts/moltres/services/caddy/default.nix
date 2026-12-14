@@ -26,10 +26,10 @@
       type = lib.types.listOf lib.types.str;
       default = [];
       description = ''
-        Virtual hosts that sandshrew's own services use, such as the Nix
-        cache. Like `host.publicDomains`, they are also served on the edge
-        port, the only port on moltres that the tailnet ACL lets sandshrew
-        reach.
+        Virtual hosts that sandshrew's own services and CI use, such as the
+        Nix cache. Like `host.publicDomains`, they are also served on the
+        edge port, the only port on moltres that the tailnet ACL lets
+        sandshrew and CI reach.
       '';
     };
   };
