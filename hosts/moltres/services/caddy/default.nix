@@ -64,7 +64,13 @@
       lib.mapAttrsToList (domain: extraConfig: ''
         ${domain}${lib.optionalString (lib.elem domain onEdgePort) ", ${domain}:${toString edgePort}"} {
           header Strict-Transport-Security "max-age=31536000"
-          ${lib.optionalString (lib.elem domain config.host.publicDomains) publicSite}
+          ${
+          if lib.elem domain config.host.publicDomains
+          then publicSite
+          # Caddy lists these in the edge port's skip_hosts with the port
+          # attached, which no request matches, so they'd be logged there
+          else "log_skip"
+        }
           ${extraConfig}
         }
       '')

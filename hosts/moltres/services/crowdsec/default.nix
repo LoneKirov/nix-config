@@ -42,7 +42,11 @@ in {
         "crowdsecurity/appsec-virtual-patching"
         "crowdsecurity/appsec-generic-rules"
       ];
-      parsers = ["crowdsecurity/whitelists"];
+      parsers = [
+        "crowdsecurity/whitelists"
+        # Seerr's API, which its pages call once per title, looks like crawling
+        "crowdsecurity/jellyseerr-whitelist"
+      ];
     };
     settings = {
       config = {
