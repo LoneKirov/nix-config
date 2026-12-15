@@ -45,9 +45,18 @@ in {
       parsers = ["crowdsecurity/whitelists"];
     };
     settings = {
-      config.api = {
-        server.enable = false;
-        client.credentials_path = config.sops.templates.crowdsec-lapi-credentials.path;
+      config = {
+        api = {
+          server.enable = false;
+          client.credentials_path = config.sops.templates.crowdsec-lapi-credentials.path;
+        };
+        # for the web UI (../crowdsec-web-ui), next to sandshrew's
+        prometheus = {
+          enabled = true;
+          level = "full";
+          listen_addr = "0.0.0.0";
+          listen_port = 6060;
+        };
       };
       acquisitions = [
         {
@@ -79,6 +88,6 @@ in {
     };
   };
 
-  networking.firewall.interfaces.${config.lib.quadlet.bridgeInterfaces}.allowedTCPPorts = [7422];
+  networking.firewall.interfaces.${config.lib.quadlet.bridgeInterfaces}.allowedTCPPorts = [7422 6060];
   persist.directories = ["/var/lib/crowdsec"];
 }

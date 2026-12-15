@@ -27,6 +27,10 @@
             # Caddy authenticates every request against Pocket ID
             CONFIG_AUTH_ENABLED = "false";
             CONFIG_UPDATES_ENABLED = "false";
+            # metrics 0, sandshrew's LAPI, comes from the secret
+            CONFIG_INSTANCES_0_METRICS_0_NAME = "sandshrew";
+            CONFIG_INSTANCES_0_METRICS_1_NAME = "moltres";
+            CONFIG_INSTANCES_0_METRICS_1_URL = "http://host.containers.internal:6060/metrics";
           };
           volumes = [
             "${volumes.crowdsec-web-ui.ref}:/app/data:idmap"
