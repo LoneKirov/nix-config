@@ -1,12 +1,13 @@
 {config, ...}: {
   config = {
-    # CONFIG_INSTANCE_LAPI_URL and CONFIG_INSTANCE_METRICS_URL, sandshrew's
-    # LAPI and Prometheus endpoints by tailnet address, and the password
-    # hosts/sandshrew/services/crowdsec registers the machine with
-    sops.secrets.crowdsec-web-ui = {
-      format = "dotenv";
-      sopsFile = ./crowdsec-web-ui.sops.env;
-      key = "";
+    # sandshrew's LAPI and Prometheus endpoints, and the password it registers
+    # this login with (modules/nixos/crowdsec)
+    sops.templates.crowdsec-web-ui = {
+      content = ''
+        CONFIG_INSTANCE_LAPI_URL=${config.lib.crowdsec.lapiUrl}
+        CONFIG_INSTANCE_LAPI_AUTH_PASSWORD=${config.sops.placeholder."crowdsec/web_ui_password"}
+        CONFIG_INSTANCE_METRICS_URL=http://${config.sops.placeholder."crowdsec/lapi_address"}:6060/metrics
+      '';
       restartUnits = ["crowdsec-web-ui.service"];
     };
     virtualisation.quadlet = let
@@ -21,13 +22,13 @@
         containerConfig = {
           image = builds.crowdsec-web-ui.ref;
           networks = with networks; [caddy.ref];
-          environmentFiles = [config.sops.secrets.crowdsec-web-ui.path];
+          environmentFiles = [config.sops.templates.crowdsec-web-ui.path];
           environments = {
             CONFIG_INSTANCE_LAPI_AUTH_USERNAME = "crowdsec-web-ui";
             # Caddy authenticates every request against Pocket ID
             CONFIG_AUTH_ENABLED = "false";
             CONFIG_UPDATES_ENABLED = "false";
-            # metrics 0, sandshrew's LAPI, comes from the secret
+            # metrics 0, sandshrew's LAPI, comes from the template
             CONFIG_INSTANCES_0_METRICS_0_NAME = "sandshrew";
             CONFIG_INSTANCES_0_METRICS_1_NAME = "moltres";
             CONFIG_INSTANCES_0_METRICS_1_URL = "http://host.containers.internal:6060/metrics";

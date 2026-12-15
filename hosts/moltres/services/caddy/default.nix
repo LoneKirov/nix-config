@@ -191,25 +191,17 @@
     # from an address it doesn't allow
     services.tailscale.extraSetFlags = ["--snat-subnet-routes=false"];
     sops = {
-      secrets = {
-        caddy = {
-          format = "dotenv";
-          sopsFile = ./caddy.sops.env;
-          key = "";
-          restartUnits = ["caddy.service"];
-        };
-        # sandshrew registers the bouncer with the same key
-        # (hosts/sandshrew/services/crowdsec)
-        crowdsec-bouncer-key = {
-          format = "yaml";
-          sopsFile = ../crowdsec/crowdsec.sops.yaml;
-          key = "bouncer_key";
-        };
+      secrets.caddy = {
+        format = "dotenv";
+        sopsFile = ./caddy.sops.env;
+        key = "";
+        restartUnits = ["caddy.service"];
       };
+      # the bouncer key is declared in modules/nixos/crowdsec
       templates.caddy-crowdsec = {
         content = ''
-          CROWDSEC_LAPI_URL=${config.sops.placeholder.crowdsec-lapi-url}
-          CROWDSEC_BOUNCER_KEY=${config.sops.placeholder.crowdsec-bouncer-key}
+          CROWDSEC_LAPI_URL=${config.lib.crowdsec.lapiUrl}
+          CROWDSEC_BOUNCER_KEY=${config.sops.placeholder."crowdsec/moltres_caddy_bouncer_key"}
         '';
         restartUnits = ["caddy.service"];
       };
