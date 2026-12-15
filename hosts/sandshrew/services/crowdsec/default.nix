@@ -12,8 +12,11 @@
     crowdsec-web-ui = ./crowdsec-web-ui.sops.yaml;
     moltres = ./crowdsec-moltres.sops.yaml;
   };
-  # the bouncer in moltres's Caddy
-  bouncer = "moltres-caddy";
+  # moltres's bouncers, by name, with their keys in crowdsec-moltres.sops.yaml
+  bouncers = {
+    moltres-caddy = "bouncer_key";
+    moltres-firewall = "firewall_bouncer_key";
+  };
 
   register = {
     description,
@@ -48,14 +51,14 @@ in {
           restartUnits = ["crowdsec-machine-${name}.service"];
         })
       machines
-      // {
-        crowdsec-bouncer-key = {
+      // lib.mapAttrs' (name: key:
+        lib.nameValuePair "crowdsec-bouncer-${name}" {
           format = "yaml";
           sopsFile = ./crowdsec-moltres.sops.yaml;
-          key = "bouncer_key";
-          restartUnits = ["crowdsec-bouncer-${bouncer}.service"];
-        };
-      };
+          inherit key;
+          restartUnits = ["crowdsec-bouncer-${name}.service"];
+        })
+      bouncers;
     # the Discord webhook from modules/nixos/notify. crowdsec expands
     # environment variables in notification configs, keeping it out of the store.
     templates.crowdsec-discord = {
@@ -161,16 +164,18 @@ in {
         '';
       }))
     machines
-    // {
-      "crowdsec-bouncer-${bouncer}" = register {
-        description = "Register ${bouncer} as a CrowdSec bouncer";
-        secret = config.sops.secrets.crowdsec-bouncer-key.path;
+    // lib.mapAttrs' (name: _:
+      lib.nameValuePair "crowdsec-bouncer-${name}" (register {
+        description = "Register ${name} as a CrowdSec bouncer";
+        secret = config.sops.secrets."crowdsec-bouncer-${name}".path;
         # `bouncers add` refuses an existing name, so a changed key replaces it
         script = ''
-          cscli bouncers delete ${bouncer} >/dev/null 2>&1 || true
-          cscli bouncers add ${bouncer} --key "$(< "$CREDENTIALS_DIRECTORY/secret")" >/dev/null
+          cscli bouncers delete ${name} >/dev/null 2>&1 || true
+          cscli bouncers add ${name} --key "$(< "$CREDENTIALS_DIRECTORY/secret")" >/dev/null
         '';
-      };
+      }))
+    bouncers
+    // {
       crowdsec.serviceConfig.EnvironmentFile = config.sops.templates.crowdsec-discord.path;
     };
 

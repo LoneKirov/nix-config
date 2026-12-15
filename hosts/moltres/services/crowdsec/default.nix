@@ -1,8 +1,9 @@
 # Reads Caddy's access logs for the public domains and checks their requests
 # with AppSec, sending alerts to sandshrew's LAPI, whose firewall bouncer bans
-# at the edge
+# at the edge. moltres's own firewall bouncer covers what reaches it directly.
 {config, ...}: let
   cfg = config.services.crowdsec;
+  bouncer = "crowdsec-firewall-bouncer";
 in {
   sops = {
     secrets = {
@@ -19,6 +20,17 @@ in {
         sopsFile = ./crowdsec.sops.yaml;
         key = "lapi_url";
       };
+      # sandshrew registers the bouncer with the same key
+      crowdsec-firewall-bouncer-key = {
+        format = "yaml";
+        sopsFile = ./crowdsec.sops.yaml;
+        key = "firewall_bouncer_key";
+        restartUnits = ["${bouncer}.service"];
+      };
+    };
+    templates.crowdsec-firewall-bouncer-env = {
+      content = "CROWDSEC_LAPI_URL=${config.sops.placeholder.crowdsec-lapi-url}\n";
+      restartUnits = ["${bouncer}.service"];
     };
     templates.crowdsec-lapi-credentials = {
       content = ''
@@ -78,18 +90,23 @@ in {
           labels.type = "appsec";
         }
       ];
-      # crowdsecurity/whitelists covers only the RFC 1918 ranges
-      parsers.s02Enrich = [
-        {
-          name = "kanto/tailnet-whitelist";
-          description = "Whitelist tailnet devices";
-          whitelist = {
-            reason = "tailnet";
-            cidr = ["100.64.0.0/10" "fd7a:115c:a1e0::/48"];
-          };
-        }
-      ];
     };
+  };
+
+  # bans from sandshrew's LAPI for Plex, whose port the router forwards here
+  services.crowdsec-firewall-bouncer = {
+    enable = true;
+    # the module registers with the local LAPI, which moltres doesn't run
+    registerBouncer.enable = false;
+    secrets.apiKeyPath = config.sops.secrets.crowdsec-firewall-bouncer-key.path;
+    # the bouncer expands environment variables in its config
+    settings.api_url = "\${CROWDSEC_LAPI_URL}";
+  };
+  systemd.services.${bouncer}.serviceConfig = {
+    EnvironmentFile = config.sops.templates.crowdsec-firewall-bouncer-env.path;
+    # the bouncer exits when sandshrew's LAPI is unreachable at start
+    Restart = "on-failure";
+    RestartSec = 60;
   };
 
   networking.firewall.interfaces.${config.lib.quadlet.bridgeInterfaces}.allowedTCPPorts = [7422 6060];

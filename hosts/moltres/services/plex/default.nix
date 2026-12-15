@@ -37,6 +37,18 @@ in {
   services.caddy-podman.virtualHosts."plex.kanto.casa" = ''
     reverse_proxy host.containers.internal:32400
   '';
+  # Plex logs each request only with debug logging on (Settings > General)
+  services.crowdsec = {
+    hub.collections = ["andrebrait/plex"];
+    settings.acquisitions = [
+      {
+        source = "file";
+        filenames = ["/srv/arr/plex/config/Library/Application Support/Plex Media Server/Logs/Plex Media Server.log"];
+        labels.type = "plex";
+      }
+    ];
+  };
+
   networking.firewall = {
     allowedTCPPorts = [32400];
     allowedUDPPorts = [32410 32412 32413 32414]; # GDM discovery

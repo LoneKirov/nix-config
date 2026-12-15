@@ -1,6 +1,7 @@
 password: ENC[AES256_GCM,data:Uz0mgOpqAOMUxKdR5PlHrD0mw+uBQ0ShX9Kzuw7X645Sl0GFk24iQGuAFy6PV9/TXXNrKj5EVwY77XTAr/6ayA==,iv:1G5zFAEpGVm0CD0n0jJBmFq0ZEivYga4x7jL13wZtcY=,tag:9TgdlD4txgl0mEvMLdw/sA==,type:str]
 bouncer_key: ENC[AES256_GCM,data:h/D19aV/6XKq4P3wN7xa8ttCIR4s0KBCyRzKbUSg7ev/ilXBRROqOfdd039zjlSvtRZzMvpTY25t55fb4+71WQ==,iv:Te4YJ9i3h6X98sbNRB9K+lBowuViKcnDZR8GYnyJRlc=,tag:CrQdT+AnL+XMEahlXa3Zcw==,type:str]
 lapi_url: ENC[AES256_GCM,data:FEJtjHkfvRDl7GSyDMK0Uxj8y73U2W874g==,iv:h57565ljc0Km2Zde0Vh4Ii8lrte5442fq8YsbTgz/1s=,tag:KX2Wo6TAOehgQO56eOaRfg==,type:str]
+firewall_bouncer_key: ENC[AES256_GCM,data:Y/n9C1XvMZL/GKAPXoLtD/VGCP+gGUhxFSD7Nnsw+YgaVSEDmcSSqyWUI/W8TgimiFN7/qdQ2EPDruilI/Vddg==,iv:4Y6ih/Js2R5Em7p4NJaU7PiFeV/K3eHnophqDgCZgcw=,tag:V00N55ImNPGQvMwiLcLgxg==,type:str]
 sops:
     age:
         - enc: |
@@ -22,7 +23,7 @@ sops:
             pqTvNA==
             -----END AGE ENCRYPTED FILE-----
           recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPOQtDmjaZa9K7lxVLlDOyJxjbJbG5pPA1jNsruyTOBS
-    lastmodified: "2026-12-15T02:04:39Z"
-    mac: ENC[AES256_GCM,data:HA63pYpB8OcFYUwGpmQr9gdmVg1/5vM4QazhRE8KxJilDEz0FzJMriF9B6GPYI7RBxwnETTcjcqGRGZfow+rY0a5F5+OrYtZKd47xfzHj+uA9UxAEwLnNrIXKPLa/7630dWEoseMf1inFVeqdyI2f9FU1NFfP4fLyqso14R1BV0=,iv:+SOJhdsJFSEJNxy39/uznVINA1w5DK+dqLjeUFeK0mA=,tag:MlNMTVUjg2FGVsRMc6DR1w==,type:str]
+    lastmodified: "2026-12-15T05:33:20Z"
+    mac: ENC[AES256_GCM,data:Tgy3h5yXUiEWDHIl6cjqcl1X7Fu10AoAIvg4Dk5VD/Wv7hg9hLVox0vmEbvuOqXfALzCgc7vASbNCSRSS7U0FgeEfAEMQ/i/oOM+9J6+Dl1zaqjunwiWJydu5a+XuVyZbTgMbIae0zWgC3c0NSGvnc31gAeQb86xHsj5G1fC0eI=,iv:29a9fL4h192RGINvswAq7554jiyWp2km0jELZgnVyJw=,tag:Vt8Sj+2kBjeg4hP8dSnNIw==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.13.3
