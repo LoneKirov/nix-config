@@ -1,0 +1,70 @@
+# Reads Caddy's access logs for the public domains and sends alerts to
+# sandshrew's LAPI, whose firewall bouncer bans at the edge
+{config, ...}: let
+  cfg = config.services.crowdsec;
+in {
+  sops = {
+    secrets = {
+      # sandshrew registers this machine with it (hosts/sandshrew/crowdsec.nix)
+      crowdsec-password = {
+        format = "yaml";
+        sopsFile = ./crowdsec.sops.yaml;
+        key = "password";
+      };
+      # sandshrew's tailnet address; a key taken from a dotenv file would
+      # keep its `NAME=` prefix
+      crowdsec-lapi-url = {
+        format = "yaml";
+        sopsFile = ./crowdsec.sops.yaml;
+        key = "lapi_url";
+      };
+    };
+    templates.crowdsec-lapi-credentials = {
+      content = ''
+        url: ${config.sops.placeholder.crowdsec-lapi-url}
+        login: ${cfg.name}
+        password: ${config.sops.placeholder.crowdsec-password}
+      '';
+      owner = cfg.user;
+      restartUnits = ["crowdsec.service"];
+    };
+  };
+
+  services.crowdsec = {
+    enable = true;
+    autoUpdateService = true;
+    hub = {
+      # syslog-logs splits journal lines before the caddy parser sees them
+      collections = ["crowdsecurity/linux" "crowdsecurity/caddy"];
+      parsers = ["crowdsecurity/whitelists"];
+    };
+    settings = {
+      config.api = {
+        server.enable = false;
+        client.credentials_path = config.sops.templates.crowdsec-lapi-credentials.path;
+      };
+      acquisitions = [
+        {
+          source = "journalctl";
+          journalctl_filter = ["CONTAINER_NAME=caddy"];
+          # each line carries the container's syslog identifier, which the
+          # caddy parser matches on
+          labels.type = "syslog";
+        }
+      ];
+      # crowdsecurity/whitelists covers only the RFC 1918 ranges
+      parsers.s02Enrich = [
+        {
+          name = "kanto/tailnet-whitelist";
+          description = "Whitelist tailnet devices";
+          whitelist = {
+            reason = "tailnet";
+            cidr = ["100.64.0.0/10" "fd7a:115c:a1e0::/48"];
+          };
+        }
+      ];
+    };
+  };
+
+  persist.directories = ["/var/lib/crowdsec"];
+}

@@ -51,10 +51,18 @@
         abort
       }
     '') (lib.unique cfg.wildcardDomains);
+    # CrowdSec reads these from the journal (../crowdsec)
+    publicSite = ''
+      log {
+        output stderr
+        format json
+      }
+    '';
     domains = lib.concatStringsSep "\n" (
       lib.mapAttrsToList (domain: extraConfig: ''
         ${domain}${lib.optionalString (lib.elem domain onEdgePort) ", ${domain}:${toString edgePort}"} {
           header Strict-Transport-Security "max-age=31536000"
+          ${lib.optionalString (lib.elem domain config.host.publicDomains) publicSite}
           ${extraConfig}
         }
       '')

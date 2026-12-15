@@ -1,14 +1,49 @@
-# the passthrough never sees HTTP, so this is mostly for the community blocklist
-{config, ...}: let
+# sandshrew's LAPI holds the decisions its firewall bouncer enforces: the
+# community blocklist, sshd's own alerts, and HTTP alerts from moltres, where
+# the TLS that the passthrough forwards unopened ends
+{
+  config,
+  lib,
+  ...
+}: let
   cfg = config.services.crowdsec;
-  webUiMachine = "crowdsec-web-ui";
-in {
-  sops.secrets.crowdsec-web-ui = {
-    format = "yaml";
-    sopsFile = ./crowdsec-web-ui.sops.yaml;
-    key = "password";
-    restartUnits = ["crowdsec-web-ui-machine.service"];
+  # LAPI logins for moltres, by machine name
+  machines = {
+    crowdsec-web-ui = ./crowdsec-web-ui.sops.yaml;
+    moltres = ./crowdsec-moltres.sops.yaml;
   };
+
+  register = {
+    description,
+    secret,
+    script,
+  }: {
+    inherit description script;
+    wantedBy = ["multi-user.target"];
+    after = ["crowdsec-setup.service"];
+    wants = ["crowdsec-setup.service"];
+    path = [cfg.package];
+    serviceConfig = {
+      Type = "oneshot";
+      User = cfg.user;
+      Group = cfg.group;
+      DynamicUser = true;
+      ReadWritePaths = ["/var/lib/crowdsec"];
+      LoadCredential = "secret:${secret}";
+      PrivateDevices = true;
+      ProtectHome = true;
+      ProtectProc = "invisible";
+    };
+  };
+in {
+  sops.secrets = lib.mapAttrs' (name: sopsFile:
+    lib.nameValuePair "crowdsec-machine-${name}" {
+      format = "yaml";
+      inherit sopsFile;
+      key = "password";
+      restartUnits = ["crowdsec-machine-${name}.service"];
+    })
+  machines;
 
   services = {
     crowdsec = {
@@ -16,8 +51,8 @@ in {
       autoUpdateService = true;
       # sshd, plus the syslog parser its journal lines go through first
       hub.collections = ["crowdsecurity/linux"];
-      # LAPI and metrics are for moltres's web UI over the tailnet; the
-      # firewall keeps them off the public interface
+      # LAPI and metrics are for moltres over the tailnet; the firewall keeps
+      # them off the public interface
       settings.config = {
         api.server = {
           listen_uri = "0.0.0.0:8080";
@@ -43,29 +78,17 @@ in {
   };
 
   # the module registers only the local agent's machine
-  systemd.services.crowdsec-web-ui-machine = {
-    description = "Register moltres's CrowdSec web UI as a LAPI machine";
-    wantedBy = ["multi-user.target"];
-    after = ["crowdsec-setup.service"];
-    wants = ["crowdsec-setup.service"];
-    path = [cfg.package];
-    # cscli reads a password only from its flag or a terminal prompt
-    script = ''
-      cscli machines add ${webUiMachine} --force --file /dev/null \
-        --password "$(< "$CREDENTIALS_DIRECTORY/password")"
-    '';
-    serviceConfig = {
-      Type = "oneshot";
-      User = cfg.user;
-      Group = cfg.group;
-      DynamicUser = true;
-      ReadWritePaths = ["/var/lib/crowdsec"];
-      LoadCredential = "password:${config.sops.secrets.crowdsec-web-ui.path}";
-      PrivateDevices = true;
-      ProtectHome = true;
-      ProtectProc = "invisible";
-    };
-  };
+  systemd.services = lib.mapAttrs' (name: _:
+    lib.nameValuePair "crowdsec-machine-${name}" (register {
+      description = "Register ${name} as a CrowdSec LAPI machine";
+      secret = config.sops.secrets."crowdsec-machine-${name}".path;
+      # cscli reads a password only from its flag or a terminal prompt
+      script = ''
+        cscli machines add ${name} --force --file /dev/null \
+          --password "$(< "$CREDENTIALS_DIRECTORY/secret")"
+      '';
+    }))
+  machines;
 
   persist.directories = [
     "/var/lib/crowdsec"
