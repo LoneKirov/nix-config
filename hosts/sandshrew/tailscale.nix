@@ -24,7 +24,6 @@
       authKeyFile = config.sops.secrets.tailscale-auth-key.path;
       openFirewall = true;
     };
-    beszel.agent.environment.HUB_URL = "https://beszel.kanto.casa:8443";
     # ssh only over the tailnet
     openssh.openFirewall = false;
   };

@@ -1,5 +1,5 @@
 # sandshrew forwards TLS for moltres's public names, unopened, to moltres's
-# edge port with a PROXY protocol header (hosts/sandshrew/passthrough.nix).
+# edge port with a PROXY protocol header (hosts/sandshrew/services/passthrough.nix).
 # moltres is a stand-in that answers with the client address from the header
 # and the name the client asked for, since its Caddy image can't be built
 # offline.
@@ -36,7 +36,7 @@ in {
     sandshrew = {nodes, ...}: {
       imports = [
         ./host.nix
-        ../hosts/sandshrew/passthrough.nix
+        ../hosts/sandshrew/services/passthrough.nix
       ];
       vmTest = {
         hosts = {

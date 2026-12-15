@@ -2,7 +2,7 @@
   config = {
     # CONFIG_INSTANCE_LAPI_URL and CONFIG_INSTANCE_METRICS_URL, sandshrew's
     # LAPI and Prometheus endpoints by tailnet address, and the password
-    # hosts/sandshrew/crowdsec.nix registers the machine with
+    # hosts/sandshrew/services/crowdsec registers the machine with
     sops.secrets.crowdsec-web-ui = {
       format = "dotenv";
       sopsFile = ./crowdsec-web-ui.sops.env;

@@ -193,7 +193,7 @@
           restartUnits = ["caddy.service"];
         };
         # sandshrew registers the bouncer with the same key
-        # (hosts/sandshrew/crowdsec.nix)
+        # (hosts/sandshrew/services/crowdsec)
         crowdsec-bouncer-key = {
           format = "yaml";
           sopsFile = ../crowdsec/crowdsec.sops.yaml;
