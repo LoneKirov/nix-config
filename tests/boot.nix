@@ -4,7 +4,11 @@
 {
   name = "boot";
 
-  nodes.machine = {pkgs, ...}: {
+  nodes.machine = {
+    lib,
+    pkgs,
+    ...
+  }: {
     imports = [./host.nix];
 
     # state owned by a service user, as most persisted state is
@@ -27,6 +31,24 @@
       };
     };
     persist.directories = ["/var/lib/persisted"];
+
+    # reads its secret only at start
+    sops.secrets.reader-secret.restartUnits = ["secret-reader.service"];
+    vmTest.secrets.reader-secret = lib.mkDefault "first";
+    specialisation.changed-secret.configuration.vmTest.secrets.reader-secret = "second";
+    systemd.services.secret-reader = {
+      wantedBy = ["multi-user.target"];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        RuntimeDirectory = "secret-reader";
+        RuntimeDirectoryPreserve = true;
+      };
+      script = ''
+        cat /run/secrets/reader-secret >> /run/secret-reader/seen
+        echo >> /run/secret-reader/seen
+      '';
+    };
   };
 
   testScript = {nodes, ...}: let
@@ -48,6 +70,13 @@
     with subtest("sops decrypts the user's password with the persisted host key"):
         shadow = machine.succeed("getent shadow kirov | cut -d: -f2").strip()
         assert shadow == r"${nodes.machine.vmTest.secrets.user_hashed_password}", shadow
+
+    with subtest("a changed secret restarts its restartUnits without the deprecated restart list"):
+        assert machine.succeed("cat /run/secret-reader/seen") == "first\n"
+        out = machine.succeed("/run/current-system/specialisation/changed-secret/bin/switch-to-configuration test 2>&1")
+        assert "deprecated" not in out, out
+        machine.wait_until_succeeds("grep -qx second /run/secret-reader/seen")
+        assert machine.succeed("cat /run/secret-reader/seen") == "first\nsecond\n"
 
     with subtest("persisted state keeps its owner and mode across a switch"):
         assert owners() == expected_owners, owners()

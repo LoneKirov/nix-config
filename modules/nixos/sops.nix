@@ -9,6 +9,10 @@
   # hosts without sshd still need a host key, since sops decrypts with it
   services.openssh.generateHostKeys = true;
 
+  # restarts restartUnits with systemctl, not the activation restart list
+  # NixOS deprecated in 26.05
+  sops.useSystemdActivation = true;
+
   sops.age = {
     # age reads the ssh key as it is, so .sops.yaml lists each host's ssh public
     # key as its recipient
