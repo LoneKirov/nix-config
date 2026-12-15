@@ -57,6 +57,8 @@
         output stderr
         format json
       }
+      crowdsec
+      appsec
     '';
     domains = lib.concatStringsSep "\n" (
       lib.mapAttrsToList (domain: extraConfig: ''
@@ -71,7 +73,21 @@
     caddyfile = pkgs.writeText "Caddyfile" ''
       {
         email caddy@adammill.dev
+        order crowdsec first
+        order appsec after crowdsec
         order authenticate before respond
+        # bans from sandshrew's LAPI, and AppSec from moltres's CrowdSec
+        # (../crowdsec). Requests pass while either is unreachable, so the
+        # public sites never depend on sandshrew being up.
+        crowdsec {
+          api_url {$CROWDSEC_LAPI_URL}
+          api_key {$CROWDSEC_BOUNCER_KEY}
+          appsec_url http://host.containers.internal:7422
+          appsec_fail_open
+          # enough for the forms and JSON the rules look at, without
+          # buffering whole immich uploads
+          appsec_max_body_bytes 1048576
+        }
         acme_dns cloudflare {$CLOUDFLARE_API_TOKEN}
         # with shared wildcard certificates, a connection sandshrew forwards
         # could otherwise ask for a LAN-only host in its Host header
@@ -168,11 +184,29 @@
     # as the podman bridge, and ignore sandshrew's PROXY headers as coming
     # from an address it doesn't allow
     services.tailscale.extraSetFlags = ["--snat-subnet-routes=false"];
-    sops.secrets.caddy = {
-      format = "dotenv";
-      sopsFile = ./caddy.sops.env;
-      key = "";
-      restartUnits = ["caddy.service"];
+    sops = {
+      secrets = {
+        caddy = {
+          format = "dotenv";
+          sopsFile = ./caddy.sops.env;
+          key = "";
+          restartUnits = ["caddy.service"];
+        };
+        # sandshrew registers the bouncer with the same key
+        # (hosts/sandshrew/crowdsec.nix)
+        crowdsec-bouncer-key = {
+          format = "yaml";
+          sopsFile = ../crowdsec/crowdsec.sops.yaml;
+          key = "bouncer_key";
+        };
+      };
+      templates.caddy-crowdsec = {
+        content = ''
+          CROWDSEC_LAPI_URL=${config.sops.placeholder.crowdsec-lapi-url}
+          CROWDSEC_BOUNCER_KEY=${config.sops.placeholder.crowdsec-bouncer-key}
+        '';
+        restartUnits = ["caddy.service"];
+      };
     };
     virtualisation.quadlet = let
       inherit (config.virtualisation.quadlet) builds containers networks volumes;
@@ -200,7 +234,10 @@
           ];
           publishPorts = ["80:80" "443:443" "${toString edgePort}:${toString edgePort}"];
           addHosts = containerAddHosts;
-          environmentFiles = [config.sops.secrets.caddy.path];
+          environmentFiles = [
+            config.sops.secrets.caddy.path
+            config.sops.templates.caddy-crowdsec.path
+          ];
           environments = {
             HOSTNAME = "%H";
           };
