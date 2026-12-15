@@ -4,6 +4,7 @@ _: {
     ./attic
     ./beszel
     ./caddy
+    ./crowdsec
     ./crowdsec-web-ui
     ./esphome
     ./immich
