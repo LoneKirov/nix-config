@@ -12,5 +12,6 @@ _: {
     ./plex
     ./pocket-id
     ./syncthing.nix
+    ./tautulli
   ];
 }

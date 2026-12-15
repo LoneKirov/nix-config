@@ -1,0 +1,1 @@
+FROM docker.io/linuxserver/tautulli:version-v2.19.2@sha256:6f2fff64e6c5f826893d705c0e68099dd0afa3ece9d60f20e1d39ac26beecff6
