@@ -6,6 +6,7 @@ in {
     format = "dotenv";
     sopsFile = ./decluttarr.sops.env;
     key = "";
+    restartUnits = ["decluttarr.service"];
   };
   virtualisation.quadlet.builds.decluttarr.buildConfig.file = "${./Containerfile}";
   virtualisation.quadlet.containers.decluttarr = mkContainer {
