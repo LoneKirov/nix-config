@@ -12,6 +12,8 @@
     crowdsec-web-ui = ./crowdsec-web-ui.sops.yaml;
     moltres = ./crowdsec-moltres.sops.yaml;
   };
+  # the bouncer in moltres's Caddy
+  bouncer = "moltres-caddy";
 
   register = {
     description,
@@ -36,14 +38,23 @@
     };
   };
 in {
-  sops.secrets = lib.mapAttrs' (name: sopsFile:
-    lib.nameValuePair "crowdsec-machine-${name}" {
-      format = "yaml";
-      inherit sopsFile;
-      key = "password";
-      restartUnits = ["crowdsec-machine-${name}.service"];
-    })
-  machines;
+  sops.secrets =
+    lib.mapAttrs' (name: sopsFile:
+      lib.nameValuePair "crowdsec-machine-${name}" {
+        format = "yaml";
+        inherit sopsFile;
+        key = "password";
+        restartUnits = ["crowdsec-machine-${name}.service"];
+      })
+    machines
+    // {
+      crowdsec-bouncer-key = {
+        format = "yaml";
+        sopsFile = ./crowdsec-moltres.sops.yaml;
+        key = "bouncer_key";
+        restartUnits = ["crowdsec-bouncer-${bouncer}.service"];
+      };
+    };
 
   services = {
     crowdsec = {
@@ -77,18 +88,30 @@ in {
     };
   };
 
-  # the module registers only the local agent's machine
-  systemd.services = lib.mapAttrs' (name: _:
-    lib.nameValuePair "crowdsec-machine-${name}" (register {
-      description = "Register ${name} as a CrowdSec LAPI machine";
-      secret = config.sops.secrets."crowdsec-machine-${name}".path;
-      # cscli reads a password only from its flag or a terminal prompt
-      script = ''
-        cscli machines add ${name} --force --file /dev/null \
-          --password "$(< "$CREDENTIALS_DIRECTORY/secret")"
-      '';
-    }))
-  machines;
+  # the module registers only the local agent's machine and bouncer
+  systemd.services =
+    lib.mapAttrs' (name: _:
+      lib.nameValuePair "crowdsec-machine-${name}" (register {
+        description = "Register ${name} as a CrowdSec LAPI machine";
+        secret = config.sops.secrets."crowdsec-machine-${name}".path;
+        # cscli reads a password only from its flag or a terminal prompt
+        script = ''
+          cscli machines add ${name} --force --file /dev/null \
+            --password "$(< "$CREDENTIALS_DIRECTORY/secret")"
+        '';
+      }))
+    machines
+    // {
+      "crowdsec-bouncer-${bouncer}" = register {
+        description = "Register ${bouncer} as a CrowdSec bouncer";
+        secret = config.sops.secrets.crowdsec-bouncer-key.path;
+        # `bouncers add` refuses an existing name, so a changed key replaces it
+        script = ''
+          cscli bouncers delete ${bouncer} >/dev/null 2>&1 || true
+          cscli bouncers add ${bouncer} --key "$(< "$CREDENTIALS_DIRECTORY/secret")" >/dev/null
+        '';
+      };
+    };
 
   persist.directories = [
     "/var/lib/crowdsec"

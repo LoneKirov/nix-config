@@ -1,5 +1,6 @@
-# Reads Caddy's access logs for the public domains and sends alerts to
-# sandshrew's LAPI, whose firewall bouncer bans at the edge
+# Reads Caddy's access logs for the public domains and checks their requests
+# with AppSec, sending alerts to sandshrew's LAPI, whose firewall bouncer bans
+# at the edge
 {config, ...}: let
   cfg = config.services.crowdsec;
 in {
@@ -35,7 +36,12 @@ in {
     autoUpdateService = true;
     hub = {
       # syslog-logs splits journal lines before the caddy parser sees them
-      collections = ["crowdsecurity/linux" "crowdsecurity/caddy"];
+      collections = [
+        "crowdsecurity/linux"
+        "crowdsecurity/caddy"
+        "crowdsecurity/appsec-virtual-patching"
+        "crowdsecurity/appsec-generic-rules"
+      ];
       parsers = ["crowdsecurity/whitelists"];
     };
     settings = {
@@ -50,6 +56,13 @@ in {
           # each line carries the container's syslog identifier, which the
           # caddy parser matches on
           labels.type = "syslog";
+        }
+        # Caddy's bouncer sends each request to the public domains here
+        {
+          source = "appsec";
+          listen_addr = "0.0.0.0:7422";
+          appsec_configs = ["crowdsecurity/appsec-default"];
+          labels.type = "appsec";
         }
       ];
       # crowdsecurity/whitelists covers only the RFC 1918 ranges
@@ -66,5 +79,6 @@ in {
     };
   };
 
+  networking.firewall.interfaces.${config.lib.quadlet.bridgeInterfaces}.allowedTCPPorts = [7422];
   persist.directories = ["/var/lib/crowdsec"];
 }
