@@ -7,6 +7,7 @@
     ./ci-upgrade.nix
     ./claude-code.nix
     ./comma.nix
+    ./crowdsec.nix
     ./dbus.nix
     ./fish.nix
     ./flatpak.nix
