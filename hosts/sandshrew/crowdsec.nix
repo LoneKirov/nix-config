@@ -4,7 +4,8 @@
     crowdsec = {
       enable = true;
       autoUpdateService = true;
-      hub.collections = ["crowdsecurity/sshd"];
+      # sshd, plus the syslog parser its journal lines go through first
+      hub.collections = ["crowdsecurity/linux"];
       # crowdsec-setup can only write under data_dir
       settings.config.api.server.online_client.credentials_path = "${config.services.crowdsec.settings.config.config_paths.data_dir}/online_api_credentials.yaml";
     };
