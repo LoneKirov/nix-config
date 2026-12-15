@@ -7,16 +7,17 @@
   ...
 }: let
   cfg = config.services.crowdsec;
-  # LAPI logins for moltres, by machine name
+  # moltres's LAPI logins and bouncers, by name, with their key in
+  # secrets/crowdsec.sops.yaml (modules/nixos/crowdsec)
   machines = {
-    crowdsec-web-ui = ./crowdsec-web-ui.sops.yaml;
-    moltres = ./crowdsec-moltres.sops.yaml;
+    crowdsec-web-ui = "web_ui_password";
+    moltres = "moltres_password";
   };
-  # moltres's bouncers, by name, with their keys in crowdsec-moltres.sops.yaml
   bouncers = {
-    moltres-caddy = "bouncer_key";
-    moltres-firewall = "firewall_bouncer_key";
+    moltres-caddy = "moltres_caddy_bouncer_key";
+    moltres-firewall = "moltres_firewall_bouncer_key";
   };
+  unit = kind: name: "crowdsec-${kind}-${name}";
 
   register = {
     description,
@@ -43,21 +44,11 @@
 in {
   sops = {
     secrets =
-      lib.mapAttrs' (name: sopsFile:
-        lib.nameValuePair "crowdsec-machine-${name}" {
-          format = "yaml";
-          inherit sopsFile;
-          key = "password";
-          restartUnits = ["crowdsec-machine-${name}.service"];
-        })
+      lib.mapAttrs' (name: key:
+        lib.nameValuePair "crowdsec/${key}" {restartUnits = ["${unit "machine" name}.service"];})
       machines
       // lib.mapAttrs' (name: key:
-        lib.nameValuePair "crowdsec-bouncer-${name}" {
-          format = "yaml";
-          sopsFile = ./crowdsec-moltres.sops.yaml;
-          inherit key;
-          restartUnits = ["crowdsec-bouncer-${name}.service"];
-        })
+        lib.nameValuePair "crowdsec/${key}" {restartUnits = ["${unit "bouncer" name}.service"];})
       bouncers;
     # the Discord webhook from modules/nixos/notify. crowdsec expands
     # environment variables in notification configs, keeping it out of the store.
@@ -153,10 +144,10 @@ in {
 
   # the module registers only the local agent's machine and bouncer
   systemd.services =
-    lib.mapAttrs' (name: _:
-      lib.nameValuePair "crowdsec-machine-${name}" (register {
+    lib.mapAttrs' (name: key:
+      lib.nameValuePair (unit "machine" name) (register {
         description = "Register ${name} as a CrowdSec LAPI machine";
-        secret = config.sops.secrets."crowdsec-machine-${name}".path;
+        secret = config.sops.secrets."crowdsec/${key}".path;
         # cscli reads a password only from its flag or a terminal prompt
         script = ''
           cscli machines add ${name} --force --file /dev/null \
@@ -164,10 +155,10 @@ in {
         '';
       }))
     machines
-    // lib.mapAttrs' (name: _:
-      lib.nameValuePair "crowdsec-bouncer-${name}" (register {
+    // lib.mapAttrs' (name: key:
+      lib.nameValuePair (unit "bouncer" name) (register {
         description = "Register ${name} as a CrowdSec bouncer";
-        secret = config.sops.secrets."crowdsec-bouncer-${name}".path;
+        secret = config.sops.secrets."crowdsec/${key}".path;
         # `bouncers add` refuses an existing name, so a changed key replaces it
         script = ''
           cscli bouncers delete ${name} >/dev/null 2>&1 || true

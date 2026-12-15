@@ -5,38 +5,18 @@
   cfg = config.services.crowdsec;
   bouncer = "crowdsec-firewall-bouncer";
 in {
+  # the secrets are declared in modules/nixos/crowdsec
   sops = {
-    secrets = {
-      # sandshrew registers this machine with it (hosts/sandshrew/services/crowdsec)
-      crowdsec-password = {
-        format = "yaml";
-        sopsFile = ./crowdsec.sops.yaml;
-        key = "password";
-      };
-      # sandshrew's tailnet address; a key taken from a dotenv file would
-      # keep its `NAME=` prefix
-      crowdsec-lapi-url = {
-        format = "yaml";
-        sopsFile = ./crowdsec.sops.yaml;
-        key = "lapi_url";
-      };
-      # sandshrew registers the bouncer with the same key
-      crowdsec-firewall-bouncer-key = {
-        format = "yaml";
-        sopsFile = ./crowdsec.sops.yaml;
-        key = "firewall_bouncer_key";
-        restartUnits = ["${bouncer}.service"];
-      };
-    };
+    secrets."crowdsec/moltres_firewall_bouncer_key".restartUnits = ["${bouncer}.service"];
     templates.crowdsec-firewall-bouncer-env = {
-      content = "CROWDSEC_LAPI_URL=${config.sops.placeholder.crowdsec-lapi-url}\n";
+      content = "CROWDSEC_LAPI_URL=${config.lib.crowdsec.lapiUrl}\n";
       restartUnits = ["${bouncer}.service"];
     };
     templates.crowdsec-lapi-credentials = {
       content = ''
-        url: ${config.sops.placeholder.crowdsec-lapi-url}
+        url: ${config.lib.crowdsec.lapiUrl}
         login: ${cfg.name}
-        password: ${config.sops.placeholder.crowdsec-password}
+        password: ${config.sops.placeholder."crowdsec/moltres_password"}
       '';
       owner = cfg.user;
       restartUnits = ["crowdsec.service"];
@@ -98,7 +78,7 @@ in {
     enable = true;
     # the module registers with the local LAPI, which moltres doesn't run
     registerBouncer.enable = false;
-    secrets.apiKeyPath = config.sops.secrets.crowdsec-firewall-bouncer-key.path;
+    secrets.apiKeyPath = config.sops.secrets."crowdsec/moltres_firewall_bouncer_key".path;
     # the bouncer expands environment variables in its config
     settings.api_url = "\${CROWDSEC_LAPI_URL}";
   };
