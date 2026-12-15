@@ -6,7 +6,7 @@
 in {
   sops = {
     secrets = {
-      # sandshrew registers this machine with it (hosts/sandshrew/crowdsec.nix)
+      # sandshrew registers this machine with it (hosts/sandshrew/services/crowdsec)
       crowdsec-password = {
         format = "yaml";
         sopsFile = ./crowdsec.sops.yaml;

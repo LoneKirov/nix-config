@@ -1,9 +1,8 @@
 _: {
   imports = [
-    ./crowdsec.nix
     ./disk-config.nix
     ./network.nix
-    ./passthrough.nix
+    ./services
     ./tailscale.nix
   ];
 

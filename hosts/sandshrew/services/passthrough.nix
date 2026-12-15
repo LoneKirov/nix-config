@@ -8,7 +8,7 @@ in {
   sops = {
     secrets.moltres-tailnet-name = {
       format = "yaml";
-      sopsFile = ./tailscale.sops.yaml;
+      sopsFile = ../tailscale.sops.yaml;
       key = "moltres_name";
     };
     templates.nginx-moltres-upstream = {
