@@ -1,7 +1,32 @@
-{config, ...}: let
-  inherit (config.lib.quadlet) mkContainer userBind userEnv;
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  inherit (config.lib.quadlet) containerGid mkContainer userBind userEnv;
   inherit (config.virtualisation.quadlet) builds containers networks;
+  keys = ["sonarr_api_key" "radarr_api_key"];
+  # Profilarr's API can't change an instance's key, so it's set in the
+  # database. sqlite runs as the data's owner so that the journal files it
+  # creates stay writable by Profilarr.
+  setApiKeys = pkgs.writeShellApplication {
+    name = "profilarr-set-api-keys";
+    runtimeInputs = [pkgs.gnused pkgs.sqlite pkgs.util-linux];
+    text = ''
+      db=/srv/arr/profilarr/data/profilarr.db
+      [ -f "$db" ] || exit 0
+      quoted() { sed "s/'/'''/g" <"$CREDENTIALS_DIRECTORY/$1"; }
+      {
+        printf "UPDATE arr_instances SET api_key = '%s' WHERE type = 'sonarr';\n" "$(quoted sonarr_api_key)"
+        printf "UPDATE arr_instances SET api_key = '%s' WHERE type = 'radarr';\n" "$(quoted radarr_api_key)"
+      } | setpriv --reuid=${toString config.users.users.${config.user.username}.uid} --regid=${containerGid} --clear-groups sqlite3 -bail "$db"
+    '';
+  };
 in {
+  sops.secrets = lib.genAttrs (map (key: "arr/${key}") keys) (_: {
+    restartUnits = ["profilarr.service"];
+  });
   virtualisation.quadlet.builds.profilarr.buildConfig.file = "${./Containerfile}";
   virtualisation.quadlet.containers.profilarr = mkContainer {
     unitConfig = {
@@ -10,6 +35,10 @@ in {
         sonarr.ref
         radarr.ref
       ];
+    };
+    serviceConfig = {
+      LoadCredential = map (key: "${key}:${config.sops.secrets."arr/${key}".path}") keys;
+      ExecStartPre = lib.getExe setApiKeys;
     };
     containerConfig = {
       image = builds.profilarr.ref;

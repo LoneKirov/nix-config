@@ -2,6 +2,10 @@
   inherit (config.lib.quadlet) mkContainer userBind userEnv;
   inherit (config.virtualisation.quadlet) builds containers networks;
 in {
+  sops.templates.prowlarr = {
+    content = "PROWLARR__AUTH__APIKEY=${config.sops.placeholder."arr/prowlarr_api_key"}\n";
+    restartUnits = ["prowlarr.service"];
+  };
   virtualisation.quadlet.builds.prowlarr.buildConfig.file = "${./Containerfile}";
   virtualisation.quadlet.containers.prowlarr = mkContainer {
     unitConfig = {
@@ -16,6 +20,7 @@ in {
       image = builds.prowlarr.ref;
       networks = [networks.arr.ref];
       environments = userEnv;
+      environmentFiles = [config.sops.templates.prowlarr.path];
       volumes = [
         (userBind "/srv/arr/prowlarr" "/config")
       ];

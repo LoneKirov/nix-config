@@ -7,6 +7,7 @@
     ./prowlarr
     ./qbittorrent
     ./radarr
+    ./reconcile
     ./sabnzbd
     ./seerr
     ./sonarr
