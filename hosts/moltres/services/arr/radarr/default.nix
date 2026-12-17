@@ -2,6 +2,10 @@
   inherit (config.lib.quadlet) mkContainer userBind userEnv;
   inherit (config.virtualisation.quadlet) builds containers networks;
 in {
+  sops.templates.radarr = {
+    content = "RADARR__AUTH__APIKEY=${config.sops.placeholder."arr/radarr_api_key"}\n";
+    restartUnits = ["radarr.service"];
+  };
   virtualisation.quadlet.builds.radarr.buildConfig.file = "${./Containerfile}";
   virtualisation.quadlet.containers.radarr = mkContainer {
     unitConfig = {
@@ -15,6 +19,7 @@ in {
       image = builds.radarr.ref;
       networks = [networks.arr.ref];
       environments = userEnv;
+      environmentFiles = [config.sops.templates.radarr.path];
       volumes = [
         (userBind "/srv/arr/radarr" "/config")
         (userBind "/srv/arr/data" "/data")

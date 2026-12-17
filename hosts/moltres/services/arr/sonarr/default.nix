@@ -2,6 +2,10 @@
   inherit (config.lib.quadlet) mkContainer userBind userEnv;
   inherit (config.virtualisation.quadlet) builds containers networks;
 in {
+  sops.templates.sonarr = {
+    content = "SONARR__AUTH__APIKEY=${config.sops.placeholder."arr/sonarr_api_key"}\n";
+    restartUnits = ["sonarr.service"];
+  };
   virtualisation.quadlet.builds.sonarr.buildConfig.file = "${./Containerfile}";
   virtualisation.quadlet.containers.sonarr = mkContainer {
     unitConfig = {
@@ -15,6 +19,7 @@ in {
       image = builds.sonarr.ref;
       networks = [networks.arr.ref];
       environments = userEnv;
+      environmentFiles = [config.sops.templates.sonarr.path];
       volumes = [
         (userBind "/srv/arr/sonarr" "/config")
         (userBind "/srv/arr/data" "/data")
