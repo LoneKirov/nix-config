@@ -116,10 +116,9 @@ in {
       systemd.services.systemd-machine-id-commit.unitConfig.ConditionFirstBoot = true;
       # user mutations won't persist across reboots
       users.mutableUsers = false;
-      # sops needs the host key during activation, which runs in the initrd, to
-      # decrypt the user password. Persisting /etc/ssh would mean mounting it
-      # before activation, which mixes activation's links into persistent state,
-      # or after, which hides them, so the keys live in persistent storage instead.
+      # Persisting /etc/ssh would mount it over activation's links there, or
+      # mix them into persistent state, so the keys live in persistent storage
+      # instead.
       services.openssh.hostKeys = lib.mkDefault [
         {
           type = "rsa";
