@@ -133,6 +133,12 @@
     ## Commands
     - Write multi-step diagnostics as small single-purpose scripts in the scratchpad, each with a header comment saying what it does, and keep read-only queries apart from anything that changes state. Short one-liners can stay inline.
 
+    ## Testing and verification
+    - To see a change work (a page, a CLI, a service), use an isolated, throwaway setup rather than the user's own tools: tools from nixpkgs via `nix shell`, a fresh browser profile, and scratch copies of any data the test could write to. For a browser, use headless Chromium driven by Playwright from nixpkgs (`playwright-driver.browsers`), not the user's browser or the Claude in Chrome extension.
+    - The isolated test has to be representative of the real setup: the same engine as the user's browser, a copy of the real data rather than a toy, the same code path. Where a gap remains (headless rather than headed, native widgets, GPU, real network or auth), say so in the report, or close it another way, such as asking the user to check that one thing. A passing test with a known gap isn't a pass.
+    - When the real environment is what's being changed or debugged (a host's config or services, the desktop's theming, a remote GPU), test there; a copy would miss the point. Inspecting an installed program's own files (its code, assets, bundled config) needs no copy, as long as nothing is run or written. App data and config folders (`~/.var/app/*`, `~/.config/*`, profiles) can hold tokens and logins, so the Secrets rules apply there: read keys or structure rather than values. Opening a file for the user to look at isn't a test and is fine.
+    - Don't install extensions, packages or services on the host just to test something; if nothing isolated will do, ask first.
+
     ## Code comments
     - Most code needs no comment. Comment only what the code can't show, such as an upstream bug or a constraint set somewhere else, in a line or two.
     - Reasons for a design choice, such as why a value lives in a secret or why an alternative was rejected, go in the commit message. Setup and deploy steps go in the PR description.
