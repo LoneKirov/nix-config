@@ -10,8 +10,8 @@
   # each target confines this host's key to its own directory
   targetsFor = subvolume:
     lib.listToAttrs (map (target:
-      lib.nameValuePair "ssh://${target}${config.hosts.${target}.backup.receive}/${hostName}/${subvolume}" {})
-    targets);
+        lib.nameValuePair "ssh://${target}${config.hosts.${target}.backup.receive}/${hostName}/${subvolume}" {})
+      targets);
 in {
   options.btrbk = {
     enable = lib.mkOption {

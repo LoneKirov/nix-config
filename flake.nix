@@ -4,7 +4,7 @@
   inputs = {
     flake-parts.url = "github:hercules-ci/flake-parts";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    determinate.url = "github:determinateSystems/determinate/v3.24.5";
+    determinate.url = "github:determinateSystems/determinate/v3.25.0";
     systems.url = "github:nix-systems/default-linux";
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware/master";

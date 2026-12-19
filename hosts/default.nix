@@ -33,9 +33,9 @@ in {
     checks.secrets-recipients = let
       users = file:
         lib.attrNames (lib.filterAttrs (_: nixos:
-          lib.any (s: toString s.sopsFile == toString file)
-          (lib.attrValues nixos.config.sops.secrets))
-        config.flake.nixosConfigurations);
+            lib.any (s: toString s.sopsFile == toString file)
+            (lib.attrValues nixos.config.sops.secrets))
+          config.flake.nixosConfigurations);
       files =
         lib.filter (file: builtins.match ".*\\.sops\\..*" (baseNameOf file) != null)
         (lib.filesystem.listFilesRecursive ../secrets ++ lib.filesystem.listFilesRecursive ../modules);
@@ -65,17 +65,18 @@ in {
       '';
   };
 
-  flake.nixosConfigurations = lib.mapAttrs (name: _:
-    config.flake.lib.nixosSystem {
-      modules = [
-        ./${name}
-        ({config, ...}: {
-          networking.hostName = name;
-          inherit hosts;
-          user.passwordSopsFile = lib.mkDefault ./${name}/password.sops.yaml;
-          btrbk.sshKeySopsFile = lib.mkIf (config.host.backup.targets != []) ./${name}/btrbk.sops.yaml;
-        })
-      ];
-    })
-  hosts;
+  flake.nixosConfigurations =
+    lib.mapAttrs (name: _:
+      config.flake.lib.nixosSystem {
+        modules = [
+          ./${name}
+          ({config, ...}: {
+            networking.hostName = name;
+            inherit hosts;
+            user.passwordSopsFile = lib.mkDefault ./${name}/password.sops.yaml;
+            btrbk.sshKeySopsFile = lib.mkIf (config.host.backup.targets != []) ./${name}/btrbk.sops.yaml;
+          })
+        ];
+      })
+    hosts;
 }
