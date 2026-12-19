@@ -19,6 +19,8 @@
       age
       alejandra
       claude-code
+      # from the working tree like nvim, so edits apply on the next reload
+      (pkgs.callPackage ./packages/kanto {})
       nvim
       nix-output-monitor
       nurl
@@ -42,27 +44,6 @@
   # push to the cache
   processes = lib.mkIf (!config.devenv.isTesting) {
     attic-watch-store.exec = "${lib.getExe pkgs.attic-client} watch-store kanto";
-  };
-
-  # kirov isn't a trusted user on the hosts, so they reject unsigned paths
-  # copied from here. kanto signs what it serves, so after this a host can
-  # substitute the system: nh os switch --target-host <host> --use-substitutes
-  scripts.kanto-push = {
-    description = "Build hosts' systems and push them to the kanto cache";
-    exec = ''
-      set -euo pipefail
-      if [ $# -eq 0 ]; then
-        echo "usage: kanto-push <host>..." >&2
-        exit 1
-      fi
-      installables=()
-      for host in "$@"; do
-        installables+=("$DEVENV_ROOT#nixosConfigurations.$host.config.system.build.toplevel")
-      done
-      outs=$(nix build --no-link --print-out-paths "''${installables[@]}")
-      # shellcheck disable=SC2086
-      ${lib.getExe pkgs.attic-client} push kanto $outs
-    '';
   };
 
   tasks = {

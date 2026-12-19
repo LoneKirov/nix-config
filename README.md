@@ -44,8 +44,9 @@ nh os switch --target-host moltres --build-host moltres    # a server
 
 - Remote deploys build on the target, since only CI may push unsigned paths into another host's store.
 - On a headless host, sudo authenticates with the ssh agent nh forwards, so nh asks for no password (`NH_ELEVATION_STRATEGY=empty-password`). To deploy to a host with a sudo password, such as articuno, add `-e auto`.
-- To build here instead, push the system to the cache first, so the host can substitute it: `kanto-push <host>`, then `nh os switch --target-host <host> --use-substitutes`. This needs kanto's push token, which mew has.
-- Hosts with `upgrade.fromCI`, such as slowpoke, don't evaluate the flake. CI records their systems on each commit to `main` once they're in the cache, and each upgrades to the one on `main`'s newest commit. After CI finishes on `main`, let it upgrade on its own or run `systemctl start nixos-upgrade` on it.
+- To build here instead, `kanto switch <host>...` builds the systems, pushes them to the cache, and runs `nh os switch --target-host <host> --use-substitutes` for each, so the host substitutes what was built here. `kanto push`, `kanto test` and `kanto boot` work the same way, and `kanto build` builds without pushing and shows each host's diff against the system it runs. kanto sets `-e auto` itself for hosts with a sudo password, and options after `--` go to nh. Pushing needs kanto's push token, which mew has.
+- A host that auto-upgrades returns to `main`'s system at its next upgrade, so kanto warns when it deploys one. `kanto upgrade <host>...` runs that upgrade now.
+- Hosts with `upgrade.fromCI`, such as slowpoke, don't evaluate the flake. CI records their systems on each commit to `main` once they're in the cache, and each upgrades to the one on `main`'s newest commit. After CI finishes on `main`, let it upgrade on its own or run `kanto upgrade <host>`.
 
 ### Reinstalling a host
 

@@ -54,5 +54,30 @@
         fi
         touch $out
       '';
+
+    # kanto only runs in the devenv shell, which builds it from the working
+    # tree; this builds it for CI (writeShellApplication runs shellcheck) and
+    # checks its completion
+    checks.kanto = let
+      kanto = pkgs.callPackage ../../packages/kanto {};
+    in
+      pkgs.runCommandLocal "kanto-check" {
+        nativeBuildInputs = [kanto pkgs.fish pkgs.nh];
+      } ''
+        mkdir -p root/hosts/alpha root/hosts/beta
+        export DEVENV_ROOT=$PWD/root
+        kanto help >/dev/null
+        if kanto bogus alpha 2>/dev/null; then
+          echo "kanto accepted an unknown command" >&2
+          exit 1
+        fi
+        if ! HOME=$TMPDIR fish --no-config ${../../packages/kanto/check.fish} \
+          ${kanto}/share/fish/vendor_completions.d ${pkgs.nh}/share/fish/vendor_completions.d 2>stderr \
+          || [ -s stderr ]; then
+          cat stderr >&2
+          exit 1
+        fi
+        touch $out
+      '';
   };
 }
