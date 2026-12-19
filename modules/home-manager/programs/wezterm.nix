@@ -18,13 +18,13 @@ in {
     # ~/.ssh/config. These entries let the DMS launcher attach to one, and
     # matching against the inventory leaves out the .lan aliases.
     xdg.desktopEntries = lib.mkIf (gui && config.programs.wezterm.enable) (lib.mapAttrs' (name: _:
-      lib.nameValuePair "wezterm-sshmux-${name}" {
-        name = "SSHMUX ${name}";
-        genericName = "WezTerm mux on ${name}";
-        exec = "${lib.getExe config.programs.wezterm.package} connect SSHMUX:${name}";
-        icon = "org.wezfurlong.wezterm";
-      })
-    (lib.filterAttrs (name: _: config.programs.ssh.settings ? ${name}) (osConfig.hosts or {})));
+        lib.nameValuePair "wezterm-sshmux-${name}" {
+          name = "SSHMUX ${name}";
+          genericName = "WezTerm mux on ${name}";
+          exec = "${lib.getExe config.programs.wezterm.package} connect SSHMUX:${name}";
+          icon = "org.wezfurlong.wezterm";
+        })
+      (lib.filterAttrs (name: _: config.programs.ssh.settings ? ${name}) (osConfig.hosts or {})));
     programs.wezterm = let
       # standalone home-manager gets pkgs from the flake using it, whose
       # nixpkgs may differ, so the headless build comes from this flake's

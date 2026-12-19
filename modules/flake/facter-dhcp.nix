@@ -9,13 +9,14 @@
   in
     networking.dhcpcd.enable
     && (networking.useDHCP || lib.any (i: i.useDHCP == true) (lib.attrValues networking.interfaces));
-  affected = lib.filterAttrs (_: nixos:
-    nixos.config.networking.networkmanager.enable && nixos.config.hardware.facter.enable)
-  config.flake.nixosConfigurations;
+  affected =
+    lib.filterAttrs (_: nixos:
+      nixos.config.networking.networkmanager.enable && nixos.config.hardware.facter.enable)
+    config.flake.nixosConfigurations;
   stillRunning = lib.attrNames (lib.filterAttrs (_: runsDhcpcd) affected);
   fixedUpstream = lib.attrNames (lib.filterAttrs (_: nixos:
-    ! runsDhcpcd (nixos.extendModules {modules = [{disabledModules = [workaround];}];}))
-  affected);
+      ! runsDhcpcd (nixos.extendModules {modules = [{disabledModules = [workaround];}];}))
+    affected);
 in {
   # fails if dhcpcd runs beside NetworkManager on a facter host, and also once
   # facter would no longer start it there without the workaround, so the
