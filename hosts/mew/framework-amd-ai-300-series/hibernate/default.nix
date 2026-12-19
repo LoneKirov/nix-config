@@ -20,6 +20,6 @@
 
   services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
   systemd.sleep.settings.Sleep = {
-    HibernateDelaySec = "3h";
+    HibernateDelaySec = "8h";
   };
 }
