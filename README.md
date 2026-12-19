@@ -49,29 +49,34 @@ nh os switch --target-host moltres --build-host moltres    # a server
 
 ### Reinstalling a host
 
-Each host's SSH host key is kept in `hosts/<host>/ssh_host_ed25519_key.sops.yaml`, encrypted to kirov and that host. The host's sops secrets are encrypted to this key, so a reinstall that restores it can decrypt them on first boot:
+Each host decrypts its sops secrets with a post-quantum age identity, kept in `hosts/<host>/age-key.sops.yaml` and encrypted to kirov alone. Its SSH host key, pinned in `keys/<host>.pub`, is kept in `hosts/<host>/ssh_host_ed25519_key.sops.yaml`. A reinstall restores both:
 
 ```fish
 set tmp (mktemp -d)
 sops decrypt --output-type binary hosts/<host>/ssh_host_ed25519_key.sops.yaml \
     | install -D -m 600 /dev/stdin $tmp/persistent/etc/ssh/ssh_host_ed25519_key
+sops decrypt --output-type binary hosts/<host>/age-key.sops.yaml \
+    | install -D -m 600 /dev/stdin $tmp/persistent/var/lib/sops-nix/key.txt
 nix run nixpkgs#nixos-anywhere -- --extra-files $tmp --flake .#<host> root@<installer>
 rm -r $tmp
 ```
 
-A new host gets its key before its first install, so its secrets can be encrypted to it from the start:
+A new host gets its keys before its first install, so its secrets can be encrypted to it from the start:
 
 ```fish
 set tmp (mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -C <host> -f $tmp/key
 mv $tmp/key.pub keys/<host>.pub
+nix shell nixpkgs#age -c age-keygen -o $tmp/age-key
 ```
 
-Add the key from `keys/<host>.pub`, without its comment, to `.sops.yaml` as the host's recipient, with a rule for `<host>/` and the host in the catch-all rule, and run `sops updatekeys` on the files the catch-all covers. Then store the key:
+Add the `age1pq1` public key `age-keygen` printed to `.sops.yaml` as the host's recipient, with a rule for `<host>/` and the host in the catch-all rule, and run `sops updatekeys` on the files the catch-all covers. Then store both keys:
 
 ```fish
 sops encrypt --filename-override hosts/<host>/ssh_host_ed25519_key.sops.yaml \
     --input-type binary --output-type yaml $tmp/key > hosts/<host>/ssh_host_ed25519_key.sops.yaml
+sops encrypt --filename-override hosts/<host>/age-key.sops.yaml \
+    --input-type binary --output-type yaml $tmp/age-key > hosts/<host>/age-key.sops.yaml
 rm -r $tmp
 ```
 

@@ -1,4 +1,4 @@
-# A headless host's boot: sops decrypting with the persisted host key during
+# A headless host's boot: sops decrypting with the persisted age key during
 # activation in the initrd, and the state preservation keeps across a switch
 # and a reboot
 {
@@ -67,7 +67,7 @@
     machine.start()
     boot()
 
-    with subtest("sops decrypts the user's password with the persisted host key"):
+    with subtest("sops decrypts the user's password with the persisted age key"):
         shadow = machine.succeed("getent shadow kirov | cut -d: -f2").strip()
         assert shadow == r"${nodes.machine.vmTest.secrets.user_hashed_password}", shadow
 

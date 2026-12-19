@@ -1,7 +1,7 @@
 # Makes a test node a headless host built from modules/nixos, named after the
-# node. Its sops secrets are placeholders encrypted at build time to a fixed
-# host key, which goes on /persistent before the first boot, as when a host is
-# installed
+# node. Its sops secrets are placeholders encrypted at build time to a test age
+# identity, which goes on /persistent with a fixed ssh host key before the first
+# boot, as when a host is installed
 {
   config,
   lib,
@@ -9,7 +9,15 @@
   ...
 }: let
   sshKeys = import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs;
-  hostKey = config.sops.age.sshKeyFile;
+  sshHostKey =
+    (lib.findFirst (key: key.type == "ed25519")
+      (throw "the test host key needs an ed25519 key in services.openssh.hostKeys")
+      config.services.openssh.hostKeys).path;
+  ageKey = pkgs.runCommand "vm-test-age-key" {nativeBuildInputs = [pkgs.age];} ''
+    mkdir $out
+    age-keygen -o $out/key.txt
+    age-keygen -y $out/key.txt > $out/recipient
+  '';
 
   encrypt = name: secret: let
     value =
@@ -37,7 +45,7 @@
   in
     pkgs.runCommand "vm-test-secret-${name}" {nativeBuildInputs = [pkgs.jq pkgs.sops];} ''
       ${plaintext} > plaintext
-      sops encrypt --age ${lib.escapeShellArg sshKeys.snakeOilEd25519PublicKey} \
+      sops encrypt --age "$(< ${ageKey}/recipient)" \
         --input-type ${secret.format} --output-type ${secret.format} plaintext > $out
     '';
 in {
@@ -115,10 +123,11 @@ in {
       contents = {
         "/etc/vm-test/ssh_host_ed25519_key".source = sshKeys.snakeOilEd25519PrivateKey;
         "/etc/vm-test/ssh_host_ed25519_key.pub".text = sshKeys.snakeOilEd25519PublicKey;
+        "/etc/vm-test/age-key.txt".source = "${ageKey}/key.txt";
       };
       # sops decrypts the user's password during activation in the initrd
       services.vm-test-host-key = {
-        description = "Install the test host key";
+        description = "Install the test host keys";
         requiredBy = ["initrd-nixos-activation.service"];
         before = ["initrd-nixos-activation.service"];
         unitConfig = {
@@ -127,11 +136,15 @@ in {
         };
         serviceConfig.Type = "oneshot";
         script = ''
-          key=/sysroot${hostKey}
+          key=/sysroot${sshHostKey}
           if [ ! -e "$key" ]; then
             mkdir -p "$(dirname "$key")"
             install -m 600 /etc/vm-test/ssh_host_ed25519_key "$key"
             install -m 644 /etc/vm-test/ssh_host_ed25519_key.pub "$key.pub"
+          fi
+          key=/sysroot${config.sops.age.keyFile}
+          if [ ! -e "$key" ]; then
+            install -D -m 600 /etc/vm-test/age-key.txt "$key"
           fi
         '';
       };

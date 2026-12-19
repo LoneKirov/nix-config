@@ -183,7 +183,7 @@
         "**Trusted cloud buckets**: None configured"
         "**Key internal services**: moltres (home server: media, SSO, binary cache, backups); articuno, mew, slowpoke (deploy/backup targets via btrbk and nh os switch)"
         "**Internal package registry**: None configured. cache.kanto.casa (see Trusted internal domains) is a supplementary Nix binary cache, not a replacement for upstream: cache.nixos.org and other public substituters are expected, and adding them is not a registry bypass"
-        ("**Sensitive data locations & audiences**: Every secret or credential is sensitive whether or not it is listed here, and its value has no permitted audience: not the transcript (the user included), files, commits, command lines, or any network destination. Known locations on the user's machines and hosts: the Bitwarden vault through rbw or bw, the rbw-agent socket under $XDG_RUNTIME_DIR/rbw, and bw's data directory (~/.config/Bitwarden CLI), which holds its login tokens and encrypted vault;decrypted sops-nix secrets (/run/secrets, /run/secrets.d, /run/secrets-for-users) and any sops decryption output; the age keys under ~/.config/sops; ssh private keys (/etc/ssh/ssh_host_*_key, btrbk keys, ~/.ssh/id_*); the attic token (~/.config/attic) and the binary cache signing key on moltres; the GitHub CLI token (~/.config/gh/hosts.yml, `gh auth token`); Claude Code's own ~/.claude/.credentials.json; the atuin sync key (~/.local/share/atuin/key); GNOME keyrings (~/.local/share/keyrings); browser profiles with cookies and saved logins (~/.config/chromium, ~/.config/BraveSoftware); "
+        ("**Sensitive data locations & audiences**: Every secret or credential is sensitive whether or not it is listed here, and its value has no permitted audience: not the transcript (the user included), files, commits, command lines, or any network destination. Known locations on the user's machines and hosts: the Bitwarden vault through rbw or bw, the rbw-agent socket under $XDG_RUNTIME_DIR/rbw, and bw's data directory (~/.config/Bitwarden CLI), which holds its login tokens and encrypted vault;decrypted sops-nix secrets (/run/secrets, /run/secrets.d, /run/secrets-for-users) and any sops decryption output; the age keys under ~/.config/sops; each host's sops-nix age key (/persistent/var/lib/sops-nix/key.txt, or /var/lib/sops-nix/key.txt on WSL); ssh private keys (/etc/ssh/ssh_host_*_key, btrbk keys, ~/.ssh/id_*); the attic token (~/.config/attic) and the binary cache signing key on moltres; the GitHub CLI token (~/.config/gh/hosts.yml, `gh auth token`); Claude Code's own ~/.claude/.credentials.json; the atuin sync key (~/.local/share/atuin/key); GNOME keyrings (~/.local/share/keyrings); browser profiles with cookies and saved logins (~/.config/chromium, ~/.config/BraveSoftware); "
           + lib.optionalString wsl.enable "the Windows profiles under ${windowsProfiles}, whose .ssh holds the rbw-agent bridge socket and whose AppData holds browser profiles and credential stores; "
           + "Tailscale auth keys and state; and the values of the CI secrets AUTOMERGE_APP_PRIVATE_KEY, CACHE_SIGNING_KEY, GITHUB_TOKEN, SSH_PRIVATE_KEY, TS_AUDIENCE and TS_OAUTH_CLIENT_ID, whose names may be referenced but never their values. Not sensitive: the encrypted *.sops.yaml files in the repo, the .sops.yaml recipients, and public keys (*.pub, keys/)")
         "**Data retention / declassification**: None configured"
@@ -259,6 +259,7 @@
           "Bash(*ssh_host_*_key)"
           "Bash(*ssh_host_*_key *)"
           "Bash(*.config/sops*)"
+          "Bash(*sops-nix/key.txt*)"
           "Bash(*.config/attic*)"
           "Bash(*.config/gh/hosts.yml*)"
           "Bash(*.local/share/rbw*)"
@@ -282,6 +283,7 @@
           "Read(//run/secrets.d/**)"
           "Read(//run/secrets-for-users/**)"
           "Read(//etc/ssh/ssh_host_*_key)"
+          "Read(/${config.sops.age.keyFile})"
         ]
         ++ lib.optionals wsl.enable [
           "Bash(*${windowsProfiles}/*/.ssh*)"

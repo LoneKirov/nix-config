@@ -26,49 +26,41 @@
     slowpoke = {};
   };
 in {
-  # every ssh host's pinned key (keys/<host>.pub) must be the key its sops
-  # secrets are encrypted to, so the two can't drift after a reinstall
   perSystem = {pkgs, ...}: {
-    checks.host-keys = let
-      sshHosts = lib.attrNames (lib.filterAttrs (_: nixos: nixos.config.host.ssh) config.flake.nixosConfigurations);
-    in
-      pkgs.runCommand "host-keys" {} ''
-        check() {
-          want=$(sed -n "s/^ *- &$1 \(ssh-ed25519 [^ ]*\).*/\1/p" ${../.sops.yaml})
-          got=$(cut -d' ' -f1,2 "$2")
-          if [ "$got" != "$want" ]; then
-            echo "keys/$1.pub is '$got', but .sops.yaml has '$want' for $1" >&2
-            exit 1
-          fi
-        }
-        ${lib.concatMapStrings (name: "check ${name} ${../keys/${name}.pub}\n") sshHosts}
-        touch $out
-      '';
-
-    # each file in secrets/ must be encrypted to you and exactly the hosts
-    # whose sops.secrets read it. sops keeps the recipients in plain text, so
-    # this decrypts nothing.
+    # each sops file in secrets/ and modules/ must be encrypted to you and
+    # exactly the hosts whose sops.secrets read it. sops keeps the recipients in
+    # plain text, so this decrypts nothing.
     checks.secrets-recipients = let
       users = file:
         lib.attrNames (lib.filterAttrs (_: nixos:
           lib.any (s: toString s.sopsFile == toString file)
           (lib.attrValues nixos.config.sops.secrets))
         config.flake.nixosConfigurations);
-      files = lib.mapAttrsToList (name: _: ../secrets/${name}) (builtins.readDir ../secrets);
+      files =
+        lib.filter (file: builtins.match ".*\\.sops\\..*" (baseNameOf file) != null)
+        (lib.filesystem.listFilesRecursive ../secrets ++ lib.filesystem.listFilesRecursive ../modules);
+      relative = file: lib.removePrefix "${toString ../.}/" (toString file);
     in
       pkgs.runCommand "secrets-recipients" {} ''
-        key() { sed -n "s/^ *- &$1 \([^ ]* *[^ ]*\).*/\1/p" ${../.sops.yaml} | sed 's/ *$//'; }
+        key() { sed -n "s/^ *- &$1 \([^ ]*\).*/\1/p" ${../.sops.yaml}; }
+        failed=
         check() {
           file=$1 name=$2
           shift 2
           want=$(for r in kirov "$@"; do key "$r"; done | sort)
-          got=$(sed -n 's/^ *recipient: //p' "$file" | sort)
+          # yaml files list recipients as `recipient:`, dotenv files as
+          # sops_age__list_N__map_recipient=
+          got=$(sed -n -e 's/^ *recipient: //p' -e 's/^sops_age__list_[0-9]*__map_recipient=//p' "$file" | sort)
           if [ "$got" != "$want" ]; then
-            echo "secrets/$name should be encrypted to kirov''${*:+ and $*}; run sops updatekeys after fixing .sops.yaml" >&2
-            exit 1
+            echo "$name should be encrypted to kirov''${*:+ and $*}" >&2
+            failed=1
           fi
         }
-        ${lib.concatMapStrings (file: "check ${file} ${baseNameOf file} ${toString (users file)}\n") files}
+        ${lib.concatMapStrings (file: "check ${file} ${relative file} ${toString (users file)}\n") files}
+        if [ -n "$failed" ]; then
+          echo "run sops updatekeys on these after fixing .sops.yaml" >&2
+          exit 1
+        fi
         touch $out
       '';
   };
