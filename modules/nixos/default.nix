@@ -1,5 +1,6 @@
 {
   imports = [
+    ./attic.nix
     ./beszel-agent
     ./bluetooth.nix
     ./boot.nix
