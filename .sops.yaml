@@ -22,6 +22,14 @@ creation_rules:
       - *kirov
       - *moltres
       - *sandshrew
+  # hosts with a checkout of this flake (user.flakeCheckout)
+  - path_regex: secrets/attic-token\.sops\.(yaml|json|env|ini)$
+    key_groups:
+    - age:
+      - *kirov
+      - *articuno
+      - *articuno-wsl
+      - *mew
   # the agent is off on WSL
   - path_regex: modules/nixos/beszel-agent/.*\.sops\.(yaml|json|env|ini)$
     key_groups:
