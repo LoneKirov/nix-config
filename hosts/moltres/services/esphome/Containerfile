@@ -1,1 +1,1 @@
-FROM docker.io/esphome/esphome:2026.11.2@sha256:2e8e5bb3a266ec0878bcfb84ee7fbb14f277017549b1908369675ee8965966c0
+FROM docker.io/esphome/esphome:2026.12.1@sha256:b6b3e5196f1cf31bd8ea3223e45762b52aaca729a1b3e36284a4b28f21594f3e
