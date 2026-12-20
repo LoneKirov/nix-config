@@ -9,8 +9,9 @@ usage: kanto <command> <host>... [-- <nh option>...]
   boot     push, then make them the boot default without activating
   upgrade  run their nixos-upgrade now, returning them to main's system
 
-Options after -- go to nh os for test, switch and boot. Hosts with a sudo
-password get NH_ELEVATION_STRATEGY=auto, which -e after -- overrides.
+Options after -- go to nh os for test, switch and boot. Hosts whose sudo
+takes no forwarded ssh agent get NH_ELEVATION_STRATEGY=auto, which -e after
+-- overrides.
 EOF
 }
 fail() {
@@ -47,7 +48,7 @@ this_host=$(</proc/sys/kernel/hostname)
 case $cmd in
   test | switch | boot | upgrade)
     list=$(printf '"%s" ' "${hosts[@]}")
-    facts=$(nix eval --json "$DEVENV_ROOT#nixosConfigurations" --apply "cs: builtins.listToAttrs (map (h: let c = (builtins.getAttr h cs).config; in { name = h; value = { autoUpgrade = c.system.autoUpgrade.enable; password = c.user.passwordSopsFile != null; }; }) [ $list ])")
+    facts=$(nix eval --json "$DEVENV_ROOT#nixosConfigurations" --apply "cs: builtins.listToAttrs (map (h: let c = (builtins.getAttr h cs).config; in { name = h; value = { autoUpgrade = c.system.autoUpgrade.enable; agentSudo = c.security.pam.services.sudo.rssh; }; }) [ $list ])")
     ;;
 esac
 fact() { jq -e --arg h "$1" ".[\$h].$2" <<<"$facts" >/dev/null; }
@@ -65,11 +66,10 @@ if [ "$cmd" = upgrade ]; then
     echo "kanto: upgrading $host" >&2
     if [ "$host" = "$this_host" ]; then
       bash -c "$script"
-    elif fact "$host" password; then
-      ssh -t "$host" "bash -c '$script'"
-    else
-      # sudo there authenticates with the forwarded agent (modules/nixos/pam.nix)
+    elif fact "$host" agentSudo; then
       ssh -t -A "$host" "bash -c '$script'"
+    else
+      ssh -t "$host" "bash -c '$script'"
     fi
   done
   exit 0
@@ -117,7 +117,7 @@ for host in "${hosts[@]}"; do
     echo "kanto: $host's daily nixos-upgrade will replace this with main's system (kanto upgrade $host does it now)" >&2
   fi
   elevate=()
-  if fact "$host" password; then
+  if ! fact "$host" agentSudo; then
     elevate=(env NH_ELEVATION_STRATEGY=auto)
   fi
   remote=()
