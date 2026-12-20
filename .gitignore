@@ -13,6 +13,7 @@ devenv.lock
 
 # nix
 result
+result-*
 
 # claude
 .claude
