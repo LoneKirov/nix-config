@@ -1,6 +1,12 @@
-{config, ...}: let
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
   port = 5000;
   cache = "kanto";
+  db = "/var/lib/atticd/server.db";
 in {
   sops.secrets = {
     atticd = {
@@ -34,9 +40,20 @@ in {
         "cache.kanto.casa"
         "cache.kanto.casa:8443"
       ];
+      database.url = "sqlite://${db}?mode=rwc";
       garbage-collection.default-retention-period = "1 month";
     };
   };
+  # Without table statistics, SQLite looks chunks up through the state index
+  # instead of the hash index and scans most of the table while holding the
+  # pool's only connection, so other requests time out. The statistics are
+  # stored in the database, so analyzing it before each start is enough.
+  # https://github.com/zhaofengli/attic/issues/117
+  systemd.services.atticd.preStart = ''
+    if [ -e ${db} ]; then
+      ${lib.getExe pkgs.sqlite} ${db} 'ANALYZE;'
+    fi
+  '';
   # /persistent/var/lib/private/atticd is its own btrfs subvolume, so btrbk's
   # snapshots and backups of /persistent leave the cache out; CI refills it
   persist.directories = [
