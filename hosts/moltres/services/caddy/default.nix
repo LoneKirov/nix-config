@@ -250,22 +250,10 @@
       wildcardDomains = [
         "*.kanto.casa"
         "*.moltres.kanto.casa"
-        "*.vulpix.kanto.casa"
       ];
       virtualHosts = {
-        "openwebui.kanto.casa" = ''
-          reverse_proxy vulpix.lan:8080
-        '';
         "kvm.moltres.kanto.casa" = ''
           reverse_proxy moltres-kvm.lan:443 {
-            transport http {
-              tls
-              tls_insecure_skip_verify
-            }
-          }
-        '';
-        "kvm.vulpix.kanto.casa" = ''
-          reverse_proxy vulpix-kvm.lan:443 {
             transport http {
               tls
               tls_insecure_skip_verify
