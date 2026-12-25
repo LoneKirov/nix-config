@@ -101,8 +101,9 @@ in {
           }
         ];
         profiles = let
-          # 4h for a first ban, 4h more for each in the last month, up to a week.
-          # The count includes community blocklist decisions covering the IP.
+          # 4h for a first ban, then a day, a week and a month by the number of
+          # decisions in the last month. The count includes community blocklist
+          # decisions covering the IP.
           ban = {
             decisions = [
               {
@@ -110,7 +111,7 @@ in {
                 duration = "4h";
               }
             ];
-            duration_expr = "Sprintf('%dh', min(GetDecisionsSinceCount(Alert.GetValue(), '30d') + 1, 42) * 4)";
+            duration_expr = "Sprintf('%dh', [4, 24, 168, 720][min(GetDecisionsSinceCount(Alert.GetValue(), '30d'), 3)])";
             notifications = ["discord"];
             on_success = "break";
           };
