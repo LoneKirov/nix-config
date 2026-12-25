@@ -54,6 +54,28 @@ in {
           listen_port = 6060;
         };
       };
+      # crowdsecurity/appsec-vpatch bans only for distinct rules, so it misses
+      # an IP that keeps tripping one, such as a scanner probing for .env.
+      # Virtual patching rules match known exploits, so one block is enough.
+      scenarios = [
+        {
+          type = "trigger";
+          name = "kanto/appsec-vpatch-ban";
+          description = "Ban IPs that trip an AppSec virtual patching rule";
+          filter = "evt.Meta.log_type == 'appsec-block' && evt.Meta.rule_name startsWith 'crowdsecurity/vpatch-'";
+          groupby = "evt.Meta.source_ip";
+          blackhole = "1m";
+          labels = {
+            service = "http";
+            confidence = 3;
+            spoofable = 0;
+            classification = ["attack.T1190"];
+            label = "Blocked by CrowdSec AppSec virtual patching";
+            behavior = "http:exploit";
+            remediation = true;
+          };
+        }
+      ];
       acquisitions = [
         {
           source = "journalctl";
