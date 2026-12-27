@@ -1,1 +1,1 @@
-FROM ghcr.io/immichframe/immichframe:v1.0.40.0@sha256:907902c8be42629ea71b13e5f5b7996d83f2420270e2c404ebf282d2fd00c39a
+FROM ghcr.io/immichframe/immichframe:v1.0.41.0@sha256:207b342bdc762358308fa73d0491e9b1c3fcf256d70701c01525f1db04975848
