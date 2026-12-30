@@ -1,4 +1,11 @@
-{config, ...}: {
+{
+  config,
+  lib,
+  ...
+}: let
+  # must be in host.publicDomains, or sandshrew won't forward it
+  webfingerDomain = "adammill.dev";
+in {
   config = {
     sops.secrets.pocket-id = {
       format = "dotenv";
@@ -39,6 +46,19 @@
     };
     services.caddy-podman.virtualHosts."pocket-id.kanto.casa" = ''
       reverse_proxy pocket-id:1411
+    '';
+    # Tailscale finds the OIDC issuer for these logins here
+    services.caddy-podman.virtualHosts.${webfingerDomain} = ''
+      @webfinger {
+        path /.well-known/webfinger
+        expression `{query.resource}.matches(r"(?i)^acct:[a-z0-9._+-]+@${lib.escapeRegex webfingerDomain}$")`
+      }
+      handle @webfinger {
+        header Content-Type application/jrd+json
+        header Access-Control-Allow-Origin *
+        respond `{"subject":"{query.resource}","links":[{"rel":"http://openid.net/specs/connect/1.0/issuer","href":"https://pocket-id.kanto.casa"}]}`
+      }
+      respond 404
     '';
   };
 }

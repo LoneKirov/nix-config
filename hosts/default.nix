@@ -17,6 +17,7 @@
     moltres = {
       backup.receive = "/srv/backup";
       publicDomains = [
+        "adammill.dev"
         "immich.kanto.casa"
         "pocket-id.kanto.casa"
         "seerr.kanto.casa"
