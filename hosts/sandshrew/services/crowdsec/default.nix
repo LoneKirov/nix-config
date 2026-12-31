@@ -101,6 +101,7 @@ in {
           }
         ];
         profiles = let
+          previousBans = "GetDecisionsSinceCount(Alert.GetValue(), '30d')";
           # 4h for a first ban, then a day, a week and a month by the number of
           # decisions in the last month. The count includes community blocklist
           # decisions covering the IP.
@@ -111,18 +112,17 @@ in {
                 duration = "4h";
               }
             ];
-            duration_expr = "Sprintf('%dh', [4, 24, 168, 720][min(GetDecisionsSinceCount(Alert.GetValue(), '30d'), 3)])";
-            notifications = ["discord"];
-            on_success = "break";
+            duration_expr = "Sprintf('%dh', [4, 24, 168, 720][min(${previousBans}, 3)])";
           };
+          # addresses the whitelists keep from being banned
+          internal = lib.concatMapStringsSep " || " (range: "IpInRange(Alert.GetValue(), '${range}')") [
+            "10.0.0.0/8"
+            "172.16.0.0/12"
+            "192.168.0.0/16"
+            "100.64.0.0/10"
+            "fc00::/7"
+          ];
         in [
-          # blocks in Caddy without a ban, which LAN and tailnet clients get too
-          {
-            name = "appsec_block";
-            filters = ["Alert.Kind == 'waf'"];
-            notifications = ["discord"];
-            on_success = "break";
-          }
           (ban
             // {
               name = "ip_remediation";
@@ -133,6 +133,17 @@ in {
               name = "range_remediation";
               filters = ["Alert.Remediation == true && Alert.GetScope() == 'Range'"];
             })
+          # Scanners get blocked and banned all day, so this leaves out AppSec
+          # blocks from the internet and bans shorter than a week. Any one
+          # filter is enough.
+          {
+            name = "discord";
+            filters = [
+              "Alert.Kind == 'waf' && (${internal})"
+              "Alert.Remediation == true && ${previousBans} >= 2"
+            ];
+            notifications = ["discord"];
+          }
         ];
       };
     };
