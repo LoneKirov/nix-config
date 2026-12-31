@@ -88,8 +88,10 @@ in {
             type = "http";
             name = "discord";
             log_level = "info";
-            # one message for everything in a burst
+            # One message for everything in a burst. group_threshold is also the
+            # most alerts per message, and defaults to 1.
             group_wait = "5m";
+            group_threshold = 100;
             method = "POST";
             url = "\${CROWDSEC_DISCORD_WEBHOOK}";
             headers."Content-Type" = "application/json";
