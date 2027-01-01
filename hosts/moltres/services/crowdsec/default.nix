@@ -1,6 +1,7 @@
 # Reads Caddy's access logs for the public domains and checks their requests
-# with AppSec, sending alerts to sandshrew's LAPI, whose firewall bouncer bans
-# at the edge. moltres's own firewall bouncer covers what reaches it directly.
+# from sandshrew with AppSec, sending alerts to sandshrew's LAPI, whose firewall
+# bouncer bans at the edge. moltres's own firewall bouncer covers what reaches
+# it directly.
 {config, ...}: let
   cfg = config.services.crowdsec;
   bouncer = "crowdsec-firewall-bouncer";
@@ -84,7 +85,7 @@ in {
           # caddy parser matches on
           labels.type = "syslog";
         }
-        # Caddy's bouncer sends each request to the public domains here
+        # Caddy's bouncer sends requests from sandshrew for the public domains here
         {
           source = "appsec";
           listen_addr = "0.0.0.0:7422";
