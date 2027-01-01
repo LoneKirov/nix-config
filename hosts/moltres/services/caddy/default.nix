@@ -58,22 +58,32 @@
         format json
       }
       crowdsec
-      appsec
+    '';
+    mkSite = addresses: directives: extraConfig: ''
+      ${addresses} {
+        header Strict-Transport-Security "max-age=31536000"
+        ${directives}
+        ${extraConfig}
+      }
     '';
     domains = lib.concatStringsSep "\n" (
-      lib.mapAttrsToList (domain: extraConfig: ''
-        ${domain}${lib.optionalString (lib.elem domain onEdgePort) ", ${domain}:${toString edgePort}"} {
-          header Strict-Transport-Security "max-age=31536000"
-          ${
+      lib.mapAttrsToList (
+        domain: extraConfig: let
+          edgeAddress = "${domain}:${toString edgePort}";
+        in
           if lib.elem domain config.host.publicDomains
-          then publicSite
-          # Caddy lists these in the edge port's skip_hosts with the port
-          # attached, which no request matches, so they'd be logged there
-          else "log_skip"
-        }
-          ${extraConfig}
-        }
-      '')
+          then
+            # AppSec fails closed, so the LAN's sites leave it out to keep
+            # working without it. The edge port needs its own site block: a
+            # matcher on the local port would see the one in sandshrew's PROXY
+            # header.
+            mkSite domain publicSite extraConfig
+            + mkSite edgeAddress "${publicSite}\nappsec" extraConfig
+          else
+            # Caddy lists these in the edge port's skip_hosts with the port
+            # attached, which no request matches, so they'd be logged there
+            mkSite "${domain}${lib.optionalString (lib.elem domain onEdgePort) ", ${edgeAddress}"}" "log_skip" extraConfig
+      )
       cfg.virtualHosts
     );
     caddyfile = pkgs.writeText "Caddyfile" ''
@@ -83,13 +93,14 @@
         order appsec after crowdsec
         order authenticate before respond
         # bans from sandshrew's LAPI, and AppSec from moltres's CrowdSec
-        # (../crowdsec). Requests pass while either is unreachable, so the
-        # public sites never depend on sandshrew being up.
+        # (../crowdsec). Requests pass while the LAPI is unreachable, but the
+        # edge port's get a 500 while AppSec is. moltres's CrowdSec can't
+        # start without sandshrew's LAPI, so only sites that are reached
+        # through sandshrew can depend on AppSec.
         crowdsec {
           api_url {$CROWDSEC_LAPI_URL}
           api_key {$CROWDSEC_BOUNCER_KEY}
           appsec_url http://host.containers.internal:7422
-          appsec_fail_open
           # enough for the forms and JSON the rules look at, without
           # buffering whole immich uploads
           appsec_max_body_bytes 1048576
